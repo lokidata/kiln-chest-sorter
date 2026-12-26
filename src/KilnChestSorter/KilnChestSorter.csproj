@@ -1,0 +1,33 @@
+<Project Sdk="Kiln.Sdk/0.2.0-dev.33.36">
+  <PropertyGroup>
+    <KilnModId>kiln-chest-sorter</KilnModId>
+    <KilnModName>Kiln Chest Sorter</KilnModName>
+    <Version>1.0.0</Version>
+    <Authors>lokidata</Authors>
+    <Description>Sorts your items into chests named after item categories.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/lokidata/kiln-chest-sorter</PackageProjectUrl>
+    <KilnUpdatesRepository>lokidata/kiln-chest-sorter</KilnUpdatesRepository>
+    <KilnUpdatesAsset>kiln-chest-sorter-{version}.zip</KilnUpdatesAsset>
+    <!-- In a player's game the mod draws their popups where they want them and locks bag slots. Nobody has to install it. -->
+    <KilnSide>both</KilnSide>
+    <KilnClients>none</KilnClients>
+    <KilnServices>Items;Players;Gameplay;Spawn;Chat;World;Testing;Blocks;Ui;Network;Permissions;Saves</KilnServices>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Defaults/categories.json" LogicalName="categories.json" />
+    <EmbeddedResource Include="Texts/*.json" LogicalName="texts/%(Filename).json" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../LICENSE;../../THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Panel/page.js;Panel/page.css" LogicalName="%(Filename)%(Extension)" />
+    <!-- The panel is optional, and at run time its own copy of the API is used: the mod never ships it. -->
+    <KilnDependency Include="kilnwarden" Version="&gt;=0.3.4" Optional="true" />
+    <Reference Include="Kilnwarden.Api" HintPath="../../lib/Kilnwarden.Api.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="KilnChestSorter.Tests" />
+  </ItemGroup>
+</Project>

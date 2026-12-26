@@ -1,0 +1,82 @@
+# Kiln Chest Sorter
+
+A server-side [Kiln](https://frostdev.io/kiln) mod for Enshrouded: name a chest `Ores, Wood` and quick stacks put your ores
+and wood into it, even when it holds none yet. Players need nothing installed: who has Kiln sees the messages as popups, everyone else in the chat.
+
+- **R on a named chest** puts in every item of its categories.
+- **A Quick Stack Station** serves the named chests in reach first, then stacks the rest as the game does.
+- Case, accents and a final "s" do not matter in chest names. Worn and held items and the action bar never move.
+
+## Installing
+
+Download `kiln-chest-sorter-<version>.kiln` from the [releases](https://github.com/lokidata/kiln-chest-sorter/releases). It
+needs Kiln 0.2.0-dev.33.36 or later, the version it is tested with.
+
+- **On a server:** put the file in `kiln/mods/` and restart. Coming from ShroudLink, remove its `chestsort.dll` first: the mod
+  stays inactive while it is loaded. Its categories are taken over, its locked slots are not.
+- **Playing alone or hosting:** add the file to your profile in the Kiln launcher. Your game is the server.
+- **Joining a server that has it:** nothing to do. Add the same file to your profile to lock bag slots and to place the popups.
+
+The categories the mod starts with have English names (`Wood`, `Ores`, ...); rename them to what you call your chests.
+
+## Files
+
+| File on the server | What |
+|---|---|
+| `kiln/data/kiln-chest-sorter/categories.json` | The categories, in the format of ShroudLink's chestsort. Changes apply within seconds. The first start copies `chestsort_categories.json` when the server has one. |
+| `kiln/data/kiln-chest-sorter/backups/` | The last 20 copies of the categories, made before changes from Kilnwarden or in game. |
+| `kiln/config/kiln-chest-sorter.json` | `language`: the language of the messages to players, one of the game's 15 (`English`, `French`, ...). `downloadItemNames`: `false` keeps the server from downloading the translated item names from `assets.kiln.nexus`; items then have their English names. `messages`: `Popup` (as Kiln's own popups), `Chat` or `Both`. |
+
+## Editing the categories in Kilnwarden
+
+With [Kilnwarden](https://github.com/frostdev-ops/kilnwarden) 0.3.4 or later on the server, its panel gets a page for the
+categories: search any item to see and change its category, list the items without one, create, rename and delete
+categories, and restore a copy. Admins edit, everyone else who can open the panel reads. Changes are saved at once and
+apply without a restart. The mod works the same without Kilnwarden.
+
+## Editing the categories in game
+
+**Kiln menu > Server** gets a page that finds an item and changes its category, and creates, renames and deletes categories.
+Players need Kiln in their game, not this mod. Administrators see it: in Kiln, that is every user group that may kick or
+ban. To let another player in, give them the right `kiln-chest-sorter.edit` in Kiln's permissions
+(`kiln/config/permissions.json`). Changes apply at once, in the player's language.
+
+Playing alone offline, open Kiln's menu with its key (Insert) while you play, not from the pause menu: the pause menu stops
+the world, so the page would stay empty. Its title says so there.
+
+## Locking bag slots
+
+For players with Kiln and this mod in their game: point at a slot of your bag and press **L**, in your inventory or with a
+chest open. A gold frame shows that the slot is locked: neither R nor a Quick Stack Station nor Sort Inventory moves what is in
+it. L again unlocks it. The lock belongs to the slot, not to the item, and you can still move the item by hand. Change the key
+on the page **Keys** of Kiln's menu.
+
+The server keeps the locks for each character. Kiln protects at most 256 slots and items at a time for all players and mods; a
+lock beyond that is refused with a message. The action bar cannot be locked.
+
+## Popups at a place of your own
+
+Optional, for players with Kiln: install the same mod in your game too, and Kiln's settings have a corner, a distance from
+its edges and a size for the popups, and how long they stay (`seconds`, 6 by default, at every place). A change shows a
+sample. The file is `kiln-chest-sorter-popup.json`.
+
+## Building
+
+Needs the .NET 10 SDK. The Kiln MDK 0.2.0-dev.33.36 comes from Kiln's public feed, named in `nuget.config`.
+
+    dotnet build -c Release -t:KilnPack src/KilnChestSorter   # the .kiln, in bin/Release
+    dotnet test tests/KilnChestSorter.Tests      # no game needed
+    cd tests/page && npm ci && npx playwright install chromium && npm test   # the Kilnwarden page
+    kiln test kiln-chest-sorter                  # on a test server only: it spawns and destroys chests
+
+`lib/Kilnwarden.Api.dll` is Kilnwarden's extension API, built from its v0.3.6 source. It is only compiled against and never
+part of the mod's package.
+
+To release: set `Version` in the project file, write its notes in `CHANGELOG.md`, then run the workflow **Release** on `main`. It
+tests, tags and publishes.
+
+## Licence
+
+MIT. The category format and default categories come from chestsort by bjck, see THIRD-PARTY-NOTICES.md.
+
+Unofficial. Enshrouded is a trademark of Keen Games GmbH, who have nothing to do with this mod.

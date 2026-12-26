@@ -1,0 +1,251 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kilnwarden.Api</name>
+    </assembly>
+    <members>
+        <member name="T:Kilnwarden.Api.WebAdminRole">
+            <summary>The panel's built-in roles, lowest first. A permission's default role is the lowest that has it until the
+            owner changes the roles.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.RunOn">
+            <summary>Where an action or query runs.</summary>
+        </member>
+        <member name="F:Kilnwarden.Api.RunOn.Background">
+            <summary>A pool thread: must not touch game state.</summary>
+        </member>
+        <member name="F:Kilnwarden.Api.RunOn.GameThread">
+            <summary>The server's tick thread (the synchronous part of the handler): may touch game state.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.ModuleDefinition">
+            <summary>A module. <see cref="P:Kilnwarden.Api.ModuleDefinition.Id"/>: [a-z0-9][a-z0-9_-]{0,63}, the URL segment and the permission prefix.</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.ModuleDefinition.#ctor(System.String,System.String)">
+            <summary>A module. <see cref="P:Kilnwarden.Api.ModuleDefinition.Id"/>: [a-z0-9][a-z0-9_-]{0,63}, the URL segment and the permission prefix.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.ModuleDefinition.Icon">
+            <summary>A lucide icon name.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.ModuleDefinition.Permissions">
+            <summary>Every permission the module uses, each "&lt;id&gt;.&lt;name&gt;".</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.ModuleDefinition.Topics">
+            <summary>The topics <see cref="M:Kilnwarden.Api.IWebAdminModule.Publish(System.String,System.Text.Json.Nodes.JsonObject)"/> may use.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.ModuleDefinition.SettingsSchema">
+            <summary>The settings as a JSON Schema (object; the subset the panel renders: type, properties, required, enum,
+            minimum, maximum, minLength, maxLength, items, additionalProperties false, title, description, default). With a
+            schema the panel shows a settings form behind the permission "&lt;id&gt;.settings" (owner, sensitive), declared for
+            you.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.PermissionDefinition">
+            <summary>A permission: "&lt;module&gt;.&lt;name&gt;".</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.PermissionDefinition.#ctor(System.String,System.String)">
+            <summary>A permission: "&lt;module&gt;.&lt;name&gt;".</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.PermissionDefinition.Sensitive">
+            <summary>Dangerous: a write needs the user's recent password or two-factor proof.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.TopicDefinition">
+            <summary>An event topic. Readers need <see cref="P:Kilnwarden.Api.TopicDefinition.Permission"/> (a permission of the module).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.TopicDefinition.#ctor(System.String,System.String)">
+            <summary>An event topic. Readers need <see cref="P:Kilnwarden.Api.TopicDefinition.Permission"/> (a permission of the module).</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.TopicDefinition.Webhooks">
+            <summary>Owners may send it to webhooks (as "&lt;module&gt;.&lt;topic&gt;").</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.TopicDefinition.WebhookFields">
+            <summary>The payload fields a webhook may carry (all others are dropped).</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.ActionDefinition.ArgsSchema">
+            <summary>The arguments as a JSON Schema object (forms are built from it; calls are checked against it).</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.ActionDefinition.Redact">
+            <summary>Argument names whose values never reach the audit log.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.ActionDefinition.Confirm">
+            <summary>The panel asks "are you sure?" with this text before it runs the action.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.PageDefinition">
+            <summary>A page in the navigation. <see cref="P:Kilnwarden.Api.PageDefinition.Permission"/>: who sees it (null: any signed-in user).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.PageDefinition.#ctor(System.String,System.String)">
+            <summary>A page in the navigation. <see cref="P:Kilnwarden.Api.PageDefinition.Permission"/>: who sees it (null: any signed-in user).</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.DeclarativePage">
+            <summary>A page of blocks bound to the module's actions and queries: no JavaScript from the mod.</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.DeclarativePage.#ctor(System.String,System.String,System.Collections.Generic.IReadOnlyList{Kilnwarden.Api.PageBlock})">
+            <summary>A page of blocks bound to the module's actions and queries: no JavaScript from the mod.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.CustomPage">
+            <summary>The mod's own page: <see cref="P:Kilnwarden.Api.CustomPage.Script"/> (an ES module's source, at most 512 KiB) runs in a sandboxed iframe
+            with no cookies and no network. It talks to the panel through <c>window.kiln</c> (call, query, subscribe, theme), which
+            only reaches this module's own actions, queries and topics, with the user's permissions.</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.CustomPage.#ctor(System.String,System.String,System.String)">
+            <summary>The mod's own page: <see cref="P:Kilnwarden.Api.CustomPage.Script"/> (an ES module's source, at most 512 KiB) runs in a sandboxed iframe
+            with no cookies and no network. It talks to the panel through <c>window.kiln</c> (call, query, subscribe, theme), which
+            only reaches this module's own actions, queries and topics, with the user's permissions.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.CustomPage.Style">
+            <summary>CSS for the page (at most 128 KiB).</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.PageBlock">
+            <summary>A declarative page's block.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.StatBlock">
+            <summary>A number from a query's result: <see cref="P:Kilnwarden.Api.StatBlock.Field"/> is a dotted path ("stats.count").</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.StatBlock.#ctor(System.String,System.String,System.String)">
+            <summary>A number from a query's result: <see cref="P:Kilnwarden.Api.StatBlock.Field"/> is a dotted path ("stats.count").</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.TableBlock">
+            <summary>A table of a query's rows (the array at <see cref="P:Kilnwarden.Api.TableBlock.RowsField"/>, or the result itself when it is an array).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.TableBlock.#ctor(System.String,System.Collections.Generic.IReadOnlyList{Kilnwarden.Api.TableColumn})">
+            <summary>A table of a query's rows (the array at <see cref="P:Kilnwarden.Api.TableBlock.RowsField"/>, or the result itself when it is an array).</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.FormBlock">
+            <summary>A form for an action, built from the action's ArgsSchema.</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.FormBlock.#ctor(System.String)">
+            <summary>A form for an action, built from the action's ArgsSchema.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.ButtonBlock">
+            <summary>A button that runs an action with fixed arguments.</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.ButtonBlock.#ctor(System.String,System.String)">
+            <summary>A button that runs an action with fixed arguments.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.TextBlock">
+            <summary>Plain text (no HTML, no markdown).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.TextBlock.#ctor(System.String)">
+            <summary>Plain text (no HTML, no markdown).</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.WidgetDefinition">
+            <summary>A widget. Dashboard widgets show a query's result (<see cref="P:Kilnwarden.Api.WidgetDefinition.Query"/>, gated on the query's permission).
+            Public widgets show what <see cref="P:Kilnwarden.Api.WidgetDefinition.PublicData"/> returns (anonymous viewers: return nothing private; at most 8 KiB,
+            cached with the public page); the owner turns each public widget on.</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.WidgetDefinition.#ctor(System.String,System.String,Kilnwarden.Api.WidgetSurface)">
+            <summary>A widget. Dashboard widgets show a query's result (<see cref="P:Kilnwarden.Api.WidgetDefinition.Query"/>, gated on the query's permission).
+            Public widgets show what <see cref="P:Kilnwarden.Api.WidgetDefinition.PublicData"/> returns (anonymous viewers: return nothing private; at most 8 KiB,
+            cached with the public page); the owner turns each public widget on.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.WidgetDefinition.Kind">
+            <summary>"stat" (a number at <see cref="P:Kilnwarden.Api.WidgetDefinition.Field"/>), "table" or "text".</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.IWebAdmin">
+            <summary>The running panel.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.IWebAdmin.Version">
+            <summary>The panel mod's version.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.IWebAdmin.ApiVersion">
+            <summary>This API's version as the panel implements it (<see cref="F:Kilnwarden.Api.WebPanel.ApiVersion"/> of the panel's copy).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.IWebAdmin.Attach(System.String)">
+            <summary>The handle of <paramref name="modId"/> (the caller's Kiln mod id). One per mod at a time: attaching again
+            while the earlier handle is alive throws InvalidOperationException.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.IWebAdminExtension">
+            <summary>One mod's presence in the panel. Disposing it removes every module, route, page, widget and settings watcher
+            the mod registered.</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.IWebAdminExtension.RegisterModule(Kilnwarden.Api.ModuleDefinition)">
+            <summary>Registers a module (a navigation entry with its own permissions). Throws ArgumentException for a bad
+            definition and InvalidOperationException when its id or a permission name is taken.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.IWebAdminModule">
+            <summary>A registered module: add actions, queries, pages and widgets, publish events, read settings.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.IWebAdminModule.Enabled">
+            <summary>Whether the owner has the module switched on (off: its routes answer 404 and Publish drops events).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.IWebAdminModule.AddAction(Kilnwarden.Api.ActionDefinition,Kilnwarden.Api.ActionHandler)">
+            <summary>POST /api/&lt;module&gt;/actions/&lt;name&gt;: gated on the action's permission, audited.</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.IWebAdminModule.AddQuery(Kilnwarden.Api.QueryDefinition,Kilnwarden.Api.QueryHandler)">
+            <summary>GET /api/&lt;module&gt;/data/&lt;name&gt;: a read for pages and widgets, gated, not audited.</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.IWebAdminModule.AddPage(Kilnwarden.Api.PageDefinition)">
+            <summary>A page: <see cref="T:Kilnwarden.Api.DeclarativePage"/> (no JavaScript) or <see cref="T:Kilnwarden.Api.CustomPage"/> (sandboxed iframe).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.IWebAdminModule.Publish(System.String,System.Text.Json.Nodes.JsonObject)">
+            <summary>Sends an event on a declared topic to subscribed pages (and webhooks when the topic allows it).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.IWebAdminModule.Settings``1">
+            <summary>The module's settings (ext/&lt;module&gt;.json), typed and hot reloaded. One type per module. T has a public
+            parameterless constructor and public get/set properties of type string, bool, int, long, double, float, decimal,
+            an enum (stored as its name), string[] or List&lt;string&gt; (JSON names are camelCase). The panel converts them
+            itself, so it keeps no reference to your types after your mod unloads. Throws ArgumentException for another
+            property type.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.IWebAdminSettings`1">
+            <summary>Typed settings that follow the file and the panel's settings form.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.IWebAdminSettings`1.Current">
+            <summary>The current value (treat it as read-only).</summary>
+        </member>
+        <member name="E:Kilnwarden.Api.IWebAdminSettings`1.Changed">
+            <summary>Raised with the new value after the file or the panel changed it (on a pool thread).</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.ActionHandler">
+            <summary>Runs an action; return its result (or null). Throw <see cref="T:Kilnwarden.Api.WebAdminRefusal"/> for an answer the user should see.</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.QueryHandler">
+            <summary>Answers a query; return the data (or null).</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.WebAdminUser">
+            <summary>The signed-in user an action or query runs for.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.WebAdminUser.Id">
+            <summary>The account's stable id.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.WebAdminUser.Name">
+            <summary>The account's name (as in the audit log).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.WebAdminUser.Has(System.String)">
+            <summary>Whether the user's roles grant <paramref name="permission"/> now.</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.ActionContext.Args">
+            <summary>The JSON object the caller sent (already checked against the action's ArgsSchema when it has one).</summary>
+        </member>
+        <member name="P:Kilnwarden.Api.QueryContext.Parameters">
+            <summary>The query string's parameters (first value of each).</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.WebAdminRefusal">
+            <summary>A refusal the caller sees: {"error": {"code", "message"}} with <see cref="P:Kilnwarden.Api.WebAdminRefusal.Status"/> (400, 403, 404, 409 or 422).</summary>
+        </member>
+        <member name="T:Kilnwarden.Api.WebPanel">
+            <summary>The way in. A mod that adds to the web panel depends on kilnwarden (optionally, so it still loads without
+            it), and in its OnLoad calls <see cref="M:Kilnwarden.Api.WebPanel.WhenAvailable(System.Action{Kilnwarden.Api.IWebAdmin})"/>; it disposes the returned handle in OnUnload. The panel
+            starts on a background thread after the mods load, and again after a reload, so the callback runs once per panel
+            start (at once when the panel is already up). Everything a mod registers is removed when the panel stops, when the
+            mod disposes its <see cref="T:Kilnwarden.Api.IWebAdminExtension"/>, and when the mod's assembly context unloads.</summary>
+        </member>
+        <member name="F:Kilnwarden.Api.WebPanel.ApiVersion">
+            <summary>This API's version (semver). Additions bump the minor version, removals the major one.</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.WebPanel.TryGet(Kilnwarden.Api.IWebAdmin@)">
+            <summary>The running panel, if it is up.</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.WebPanel.WhenAvailable(System.Action{Kilnwarden.Api.IWebAdmin})">
+            <summary>Runs <paramref name="onAvailable"/> now if the panel is up, and on every later panel start, until the
+            returned handle is disposed. A callback that throws is skipped (the panel logs it).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.WebPanel.Publish(Kilnwarden.Api.IWebAdmin,System.Action{System.Exception})">
+            <summary>The panel's host publishes itself at start (internal).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.WebPanel.Retract(Kilnwarden.Api.IWebAdmin)">
+            <summary>The panel's host retracts itself at stop (internal).</summary>
+        </member>
+        <member name="M:Kilnwarden.Api.WebPanel.Forget(System.Func{System.Delegate,System.Boolean})">
+            <summary>Drops the callbacks whose code lives in <paramref name="owner"/> (its mod unloaded without disposing).</summary>
+        </member>
+    </members>
+</doc>

@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /tests/page
+    schedule: { interval: monthly }
+  # Kiln.* is left out: a new Kiln version is tried in game before the mod moves to it.
+  - package-ecosystem: nuget
+    directory: /tests/KilnChestSorter.Tests
+    schedule: { interval: monthly }
+    ignore: [{ dependency-name: "Kiln.*" }]
