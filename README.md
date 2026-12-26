@@ -1,5 +1,7 @@
 # Kiln Chest Sorter
 
+[![CI](https://github.com/lokidata/kiln-chest-sorter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lokidata/kiln-chest-sorter/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/lokidata/kiln-chest-sorter)](https://github.com/lokidata/kiln-chest-sorter/releases/latest)
+
 A server-side [Kiln](https://frostdev.io/kiln) mod for Enshrouded: name a chest `Ores, Wood` and quick stacks put your ores
 and wood into it, even when it holds none yet. Players need nothing installed: who has Kiln sees the messages as popups, everyone else in the chat.
 
