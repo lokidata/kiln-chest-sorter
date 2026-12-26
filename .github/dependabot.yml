@@ -7,8 +7,4 @@ updates:
   - package-ecosystem: npm
     directory: /tests/page
     schedule: { interval: monthly }
-  # Kiln.* is left out: a new Kiln version is tried in game before the mod moves to it.
-  - package-ecosystem: nuget
-    directory: /tests/KilnChestSorter.Tests
-    schedule: { interval: monthly }
-    ignore: [{ dependency-name: "Kiln.*" }]
+  # No nuget here: Dependabot cannot read Kiln's package feed, and stops at it.
