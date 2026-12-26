@@ -37,9 +37,14 @@ jobs:
           test -f "dist/kiln-chest-sorter-$version.kiln" && test -f "dist/kiln-chest-sorter-$version.zip"
           (cd dist && sha256sum -- *.kiln *.zip > SHA256SUMS)
           echo "$version" > dist/version.txt
+          # Tells the launcher's update check which Kiln the release needs, and that the zip is the one installed.
+          zip="kiln-chest-sorter-$version.zip"
+          unzip -p dist/*.kiln kiln.mod.json | jq --arg name "$zip" --arg sha "$(sha256sum "dist/$zip" | cut -d' ' -f1)" \
+            --argjson bytes "$(stat -c %s "dist/$zip")" \
+            '{format: 1, mods: [{id, version, side, apiVersion, artifact: {name: $name, sha256: $sha, bytes: $bytes}}]}' > dist/kiln-release.json
           awk -v v="$version" '/^## /{on = $2 == v; next} on' CHANGELOG.md > dist/notes.md
           grep -q '[^[:space:]]' dist/notes.md || { echo "::error::CHANGELOG.md has no notes for $version"; exit 1; }
-          cat dist/SHA256SUMS dist/notes.md
+          cat dist/SHA256SUMS dist/kiln-release.json dist/notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kiln-chest-sorter
