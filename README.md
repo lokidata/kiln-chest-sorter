@@ -7,6 +7,9 @@ and wood into it, even when it holds none yet. Players need nothing installed: w
 - **A Quick Stack Station** serves the named chests in reach first, then stacks the rest as the game does.
 - Case, accents and a final "s" do not matter in chest names. Worn and held items and the action bar never move.
 
+> Kiln is still in development, and so is this mod. Versions stay below 1.0 until Kiln has a stable one, and a Kiln update can
+> need an update of the mod.
+
 ## Installing
 
 Download `kiln-chest-sorter-<version>.kiln` from the [releases](https://github.com/lokidata/kiln-chest-sorter/releases). It

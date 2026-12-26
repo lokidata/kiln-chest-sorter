@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.0.0 (2026-12-26)
+## 0.7.0 (2026-12-26)
 
-First public version.
+First public version. Kiln is still in development, and so is this mod: a new Kiln version can need a new version of it.
 
 - Name a chest after categories (`Ores, Wood`): quick stacks and Quick Stack Stations put the matching items into it, even
   when it holds none yet. Case, accents and a final "s" do not matter.
