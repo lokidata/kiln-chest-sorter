@@ -197,8 +197,7 @@ internal sealed class FindWindow : IDisposable
     private static UiRowContent Row(NamedChest chest, IReadOnlyDictionary<string, string> texts) => new()
     {
         Title = chest.Chest.Name,
-        Subtitle = chest.Read.IsUnknown ? null : string.Join(", ", chest.Read.Categories),
-        Trailing = $"{Math.Round(chest.Chest.Distance).ToString(CultureInfo.InvariantCulture)} m",
+        Trailing = $"{string.Concat(chest.Read.Categories.Select(c => c + " · "))}{Math.Round(chest.Chest.Distance).ToString(CultureInfo.InvariantCulture)} m",
         Badge = chest.Read.IsUnknown ? texts["page.none"] : null,
         Tone = UiTone.Warn,
         SmallIcon = true,
