@@ -49,6 +49,18 @@ ban. To let another player in, give them the right `kiln-chest-sorter.edit` in K
 Playing alone offline, open Kiln's menu with its key (Insert) while you play, not from the pause menu: the pause menu stops
 the world, so the page would stay empty. Its title says so there.
 
+Every player can open this page to find the category of an item and what a category holds; only the players above can change
+something. To keep somebody out, take the right `kiln-chest-sorter.view` from them.
+
+## Finding items and chests
+
+With the mod in your own game, F10 opens a window with every item and every category of the server. "Show" makes the chests
+around you glow for 15 seconds, with their name and distance: the ones that hold the item or, when none does, the ones named after its category.
+Only chests in a base are shown, not the ones of the world, and only those the game has loaded around you.
+
+Change the key in Kiln's keys page. The time, the glow, the labels and their size, the colour and the distance are in the
+mod's settings in Kiln's menu, or in `kiln/config/kiln-chest-sorter-find-client.json` in your game's folder.
+
 ## Locking bag slots
 
 For players with Kiln and this mod in their game: point at a slot of your bag and press **L**, in your inventory or with a

@@ -32,6 +32,10 @@ public sealed class FindSettings
     [Personal("only changes what you see")]
     public bool Label { get; set; } = true;
 
+    [Comment("The size of the labels in percent.")]
+    [Personal("only changes what you see"), Range(50, 300)]
+    public int LabelSize { get; set; } = 100;
+
     [Comment("The glow is seen through walls. Labels always are.")]
     [Personal("only changes what you see")]
     public bool ThroughWalls { get; set; } = true;

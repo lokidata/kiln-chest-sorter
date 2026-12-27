@@ -67,6 +67,15 @@ public sealed class CategorySet
         }
     }
 
+    /// <summary>A set made of its parts, as another set had them.</summary>
+    /// <param name="categories">The name, the other words for chests, and the items of each category.</param>
+    public static CategorySet Of(IEnumerable<(string Name, IReadOnlyList<string> Words, IReadOnlyList<uint> Items)> categories)
+    {
+        var set = new CategorySet();
+        foreach (var (name, words, items) in categories) set.Add(name, words, [.. items]);
+        return set;
+    }
+
     /// <summary>The items of a category.</summary>
     public IReadOnlyCollection<uint> ItemsOf(string category) => _items[category];
 
@@ -109,12 +118,18 @@ public sealed class CategorySet
         if (category.ValueKind != JsonValueKind.Object)
             throw new CategoryFileException($"category \"{name}\" is not an object");
 
-        _names.Add(name);
-        var ids = _items[name] = [];
+        var ids = new HashSet<uint>();
         foreach (var entry in Strings(name, category, "items")) AddItems(name, entry, ids, items);
-        _categorised.UnionWith(ids);
-        _written[name] = [.. Strings(name, category, "words")];
-        foreach (var word in _written[name].Prepend(name)) AddWord(name, word);
+        Add(name, [.. Strings(name, category, "words")], ids);
+    }
+
+    private void Add(string name, IReadOnlyList<string> words, HashSet<uint> items)
+    {
+        _names.Add(name);
+        _items[name] = items;
+        _categorised.UnionWith(items);
+        _written[name] = words;
+        foreach (var word in words.Prepend(name)) AddWord(name, word);
     }
 
     private void AddItems(string category, string entry, HashSet<uint> ids, ILookup<string, ItemName> items)

@@ -27,6 +27,8 @@ public sealed class ChestSorterMod : Mod
     private OwnPopups? _popups;
     private LockLink? _link;
     private Finder? _finder;
+    private FindLink? _findLink;
+    private FindDesk? _desk;
     private SlotLocks? _locks;
     private CategoryStore? _store;
     private Sorter? _sorter;
@@ -42,7 +44,8 @@ public sealed class ChestSorterMod : Mod
         _config = Config.Register<SorterConfig>();
         _popups = new OwnPopups(Context.Info.Id, Log);
         _link = new LockLink(Context.Info.Id, Log, OnLockKey);
-        if (Mods.Side == ModSide.Client) _finder = new Finder(Context.Info.Id, Log);
+        if (Mods.Side == ModSide.Client) _finder = new Finder(Context.Info.Id, Log, known => _findLink!.AskCategories(known), () => _findLink!.AskChests());
+        _findLink = new FindLink(Context.Info.Id, () => _desk, player => Permissions.Has(player, CategoryMenu.ViewRight), m => _finder?.Categories(m), m => _finder?.Chests(m));
         if (Lifecycle.Phase == ServerPhase.Running) Start();   // a hot load
     }
 
@@ -54,6 +57,7 @@ public sealed class ChestSorterMod : Mod
         _link?.Dispose();
         _http?.Dispose();
         _finder?.Dispose();
+        _findLink?.Dispose();
         _popups?.Dispose();
     }
 
@@ -88,6 +92,7 @@ public sealed class ChestSorterMod : Mod
         _ = names.Load(ChatLanguage());   // there before the first message
         var game = new KilnGame(Log, item => names.Name(ChatLanguage(), item), () => _config.Value, _popups!.Show, _popups!.SecondsOf);
         _locks = new SlotLocks(new KilnLockGame(Log, _link!.Send, player => game.Tell(player, Messages.LockRefused(_config.Value.Language))));
+        _desk = new FindDesk(() => _store.Current, FindLink.PlayerChests);
         _sorter = new Sorter(game, () => _store.Current, () => _config.Value.Language, _locks.IsLocked);
 
         Events.On<InteractEvent>(OnInteract, EventPriority.Monitor);
@@ -123,6 +128,17 @@ public sealed class ChestSorterMod : Mod
     {
         Kiln.Testing.Assert.True(_window != null, "the page is not offered");
         Kiln.Testing.Assert.True(Permissions.Find(CategoryMenu.EditRight) is { }, "its right is not declared");
+    }
+
+    /// <summary>The find window only leads to these. The lists are for a reader: another kind of chest may need a rule.</summary>
+    [KilnTest]
+    public void The_chests_of_the_bases_are_told_from_their_other_containers(TestContext t)
+    {
+        var chests = FindLink.PlayerChests().ToHashSet();
+        foreach (var kind in FindLink.InBases().GroupBy(c => (c.Template, IsChest: chests.Contains(c.Id))).OrderBy(g => g.Key.Template))
+            t.Log.Info($"{(kind.Key.IsChest ? "chest" : "other")}: {kind.Key.Template ?? "?"} x{kind.Count()}");
+        Kiln.Testing.Assert.True(Capabilities.Is("stations.read") && Capabilities.Is(Items.InventoryKindsCapability), "the bases cannot be read");
+        Kiln.Testing.Assert.True(Permissions.Find(CategoryMenu.ViewRight) is { }, "the right to look is not declared");
     }
 
     // The game registers its items some time after the world is live, so the list is empty at first.

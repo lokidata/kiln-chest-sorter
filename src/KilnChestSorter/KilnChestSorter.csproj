@@ -2,7 +2,7 @@
   <PropertyGroup>
     <KilnModId>kiln-chest-sorter</KilnModId>
     <KilnModName>Kiln Chest Sorter</KilnModName>
-    <Version>0.8.0-dev.1</Version>
+    <Version>0.8.0-dev.2</Version>
     <Authors>lokidata</Authors>
     <Description>Sorts your items into chests named after item categories.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -12,7 +12,8 @@
     <!-- In a player's game the mod draws their popups where they want them and locks bag slots. Nobody has to install it. -->
     <KilnSide>both</KilnSide>
     <KilnClients>none</KilnClients>
-    <KilnServices>Items;Players;Gameplay;Spawn;Chat;World;Testing;Blocks;Ui;Network;Permissions;Saves;Client;Markers</KilnServices>
+    <NoWarn>$(NoWarn);KILNX033</NoWarn>
+    <KilnServices>Items;Players;Gameplay;Spawn;Chat;World;Testing;Blocks;Ui;Network;Permissions;Saves;Client</KilnServices>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Defaults/categories.json" LogicalName="categories.json" />

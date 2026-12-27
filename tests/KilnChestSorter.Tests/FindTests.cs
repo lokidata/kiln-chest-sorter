@@ -32,7 +32,7 @@ public sealed class FindTests
     {
         using var kiln = Client();
         var settings = Assert.Single(Config.All, c => c.Id.EndsWith("-find-client", StringComparison.Ordinal));
-        Assert.Equal(["seconds", "glow", "label", "throughWalls", "colour", "metres"], settings.Entries.Select(e => e.Path));
+        Assert.Equal(["seconds", "glow", "label", "labelSize", "throughWalls", "colour", "metres"], settings.Entries.Select(e => e.Path));
         var defaults = new FindSettings();
         Assert.Equal((15, true, true, true, GlowColour.Gold, 50),
             (defaults.Seconds, defaults.Glow, defaults.Label, defaults.ThroughWalls, defaults.Colour, defaults.Metres));
@@ -56,7 +56,7 @@ public sealed class FindTests
     public void A_chest_glows_in_the_players_colour_for_the_players_time()
     {
         using var kiln = Client();
-        var signs = new ChestSigns(() => new FindSettings { Colour = GlowColour.Blue, Label = false, ThroughWalls = false }, _ => { });
+        var signs = new ChestSigns(() => new FindSettings { Colour = GlowColour.Blue, Label = false, ThroughWalls = false });
         var light = kiln.Run(() => signs.Light(new(Near.Value, "Bois", 5, new HashSet<uint>()), TimeSpan.FromSeconds(20)));
         kiln.Step();
         var outline = kiln.Outlines.Showing(Near);
@@ -71,7 +71,7 @@ public sealed class FindTests
     public void Without_glow_and_label_nothing_is_lit()
     {
         using var kiln = Client();
-        var signs = new ChestSigns(() => new FindSettings { Glow = false, Label = false }, _ => { });
+        var signs = new ChestSigns(() => new FindSettings { Glow = false, Label = false });
         Assert.Null(kiln.Run(() => signs.Light(new(Near.Value, "Bois", 5, new HashSet<uint>()), TimeSpan.FromSeconds(20))));
         kiln.Step();
         Assert.Null(kiln.Outlines.Showing(Near));

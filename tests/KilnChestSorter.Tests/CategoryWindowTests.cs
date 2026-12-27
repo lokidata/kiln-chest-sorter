@@ -9,6 +9,7 @@ public sealed class CategoryWindowTests : IAsyncDisposable
 {
     private static readonly ServerUiViewer Ann = new(new EntityId(1), "Ann", 0, 0, false);
     private static readonly ServerUiViewer Bob = new(new EntityId(2), "Bob", 0, 0, false);
+    private static readonly ServerUiViewer Eve = new(new EntityId(3), "Eve", 0, 0, false);   // may only look
 
     private readonly string _folder = Directory.CreateTempSubdirectory("category-window-").FullName;
     private readonly List<string> _log = [];
@@ -23,7 +24,7 @@ public sealed class CategoryWindowTests : IAsyncDisposable
     {
         _store = new CategoryStore(Own, "none", """{"categories": {}}""", () => _items, _ => { }, _ => { });
         _names = new ItemNames(Path.Combine(_folder, "names"), _ => Task.FromResult("""{"names": {"items": {"2": "Pain plat", "3": "Pain de maïs"}}}"""), () => true, _ => { });
-        _window = new CategoryWindow(_store, _names, viewer => viewer == Bob ? "en-us" : "fr-fr", () => _changes++, _log.Add);
+        _window = new CategoryWindow(_store, _names, viewer => viewer == Bob ? "en-us" : "fr-fr", viewer => viewer != Eve, () => _changes++, _log.Add);
     }
 
     private string Own => Path.Combine(_folder, "categories.json");
@@ -38,9 +39,69 @@ public sealed class CategoryWindowTests : IAsyncDisposable
     public void The_window_opens_on_its_first_screen()
     {
         Start();
-        Assert.Equal(["manage", "change-item"], Buttons(Ann));
+        Assert.Equal(["manage", "browse", "change-item"], Buttons(Ann));
         Assert.Equal("Changer un objet", _window.Page(Ann).Rows.OfType<ServerButtonRow>().Last().Label);
         Assert.Equal("Change an item", _window.Page(Bob).Rows.OfType<ServerButtonRow>().Last().Label);
+    }
+
+    [Fact]
+    public async Task Who_may_only_look_finds_items_and_cannot_change_them()
+    {
+        Start();
+        Assert.Equal(["browse", "change-item"], Buttons(Eve));
+        Assert.Equal("Chercher un objet", _window.Page(Eve).Rows.OfType<ServerButtonRow>().Last().Label);
+        await Press(Eve, "change-item");
+        Assert.Equal("Chercher un objet", _window.Page(Eve).Rows.OfType<ServerTextRow>().First().Text);
+        await Press(Eve, "find", ("item", "plat"));
+        Assert.Equal(["Pain plat (Nourriture)"], Results(Eve));
+        Assert.Equal(["back", "find"], Buttons(Eve));
+    }
+
+    // The page has no such button for them, but a changed game could send its press all the same.
+    [Theory]
+    [InlineData("manage")]
+    [InlineData("save")]
+    [InlineData("create")]
+    [InlineData("rename")]
+    [InlineData("delete")]
+    public async Task A_press_that_changes_something_needs_the_right(string button)
+    {
+        Start();
+        var refused = await _window.Press(Eve, button, _ => "1");
+        Assert.Equal(ServerUiReply.Refuse("Lecture seule : seul un administrateur peut faire des changements."), refused);
+        Assert.Equal(["browse", "change-item"], Buttons(Eve));
+        Assert.Equal(["Bois", "Nourriture"], _store.Current.Names);
+        Assert.Equal(0, _changes);
+    }
+
+    [Fact]
+    public async Task A_category_shows_what_it_holds_and_its_words()
+    {
+        _file = """{"categories": {"Nourriture": {"words": ["plats", "repas"], "items": ["Bread_*", "77"]}, "Bois": {}}}""";
+        Start();
+        await Press(Eve, "browse");
+        Assert.Equal(["back", "see"], Buttons(Eve));
+        Assert.True((await Press(Eve, "see", ("category", "Nourriture (3)"))).Ok);
+        Assert.Equal("Nourriture (3)", Chosen(Eve, "category"));
+        var texts = _window.Page(Eve).Rows.OfType<ServerTextRow>().Select(r => r.Text).ToList();
+        Assert.Contains("Pain de maïs, Pain plat", texts);
+        Assert.Contains(texts, t => t.Contains("plats, repas"));
+        await Press(Eve, "see", ("category", "Bois (0)"));
+        Assert.Contains("Aucun objet.", _window.Page(Eve).Rows.OfType<ServerTextRow>().Select(r => r.Text));
+    }
+
+    [Fact]
+    public async Task A_huge_category_fits_in_a_page()
+    {
+        _items = [.. Enumerable.Range(1, 3000).Select(i => new ItemName((uint)i, $"Stone_{i}", $"石のアイテム {i:0000}"))];
+        _file = """{"categories": {"Pierre": {"items": ["Stone_*"]}}}""";
+        Start();
+        await Press(Bob, "browse");
+        await Press(Bob, "see", ("category", "Pierre (3000)"));
+        var page = _window.Page(Bob);
+        Assert.InRange(JsonSerializer.SerializeToUtf8Bytes(page.Rows.OfType<ServerTextRow>()).Length, 1000, 30 * 1024);
+        Assert.All(page.Rows.OfType<ServerTextRow>(), r => Assert.InRange(r.Text.Length, 1, 2048));
+        Assert.EndsWith("…", page.Rows.OfType<ServerTextRow>().Last().Text);
     }
 
     [Fact]
@@ -60,7 +121,7 @@ public sealed class CategoryWindowTests : IAsyncDisposable
     {
         Start();
         await Press(Ann, "change-item");
-        Assert.Equal(["manage", "change-item"], Buttons(Bob));
+        Assert.Equal(["manage", "browse", "change-item"], Buttons(Bob));
         await Press(Bob, "change-item");
         await Press(Bob, "find", ("item", "bread"));
         Assert.Equal(["Corn Bread (No category)", "Flat Bread (Nourriture)"], Results(Bob));
@@ -73,10 +134,10 @@ public sealed class CategoryWindowTests : IAsyncDisposable
         Start();
         await Press(Ann, "change-item");
         await Press(Ann, "back");
-        Assert.Equal(["manage", "change-item"], Buttons(Ann));
+        Assert.Equal(["manage", "browse", "change-item"], Buttons(Ann));
         await Press(Ann, "change-item");
         _window.Left(Ann.Player);
-        Assert.Equal(["manage", "change-item"], Buttons(Ann));
+        Assert.Equal(["manage", "browse", "change-item"], Buttons(Ann));
     }
 
     [Fact]
