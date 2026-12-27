@@ -1,0 +1,123 @@
+name: Kiln compatibility
+
+# Builds and tests the mod with the newest Kiln every day, and opens one issue per Kiln version that breaks it or that calls
+# something of the mod deprecated. It never changes, tags or releases anything.
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Kiln version, such as 0.2.0-dev.33.38 (empty: the newest)"
+        required: false
+        type: string
+  pull_request:
+    paths: [".github/workflows/kiln-compat.yml", "tools/kiln-compat.mjs"]
+
+permissions: {}
+
+concurrency:
+  group: kiln-compat-${{ github.ref }}
+
+jobs:
+  check:
+    name: newest Kiln
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    outputs:
+      version: ${{ steps.kiln.outputs.version }}
+      problem: ${{ steps.build.outcome == 'failure' || steps.test.outcome == 'failure' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the Kiln version
+        id: kiln
+        env:
+          ASKED: ${{ inputs.version }}
+        run: |
+          version=$ASKED
+          if [ -z "$version" ]; then
+            git ls-remote --tags https://github.com/frostdev-ops/kiln > "$RUNNER_TEMP/tags"
+            version=$(node tools/kiln-compat.mjs newest < "$RUNNER_TEMP/tags")
+          fi
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-z.]+)?$ ]] || { echo "::error::Not a version: $version"; exit 1; }
+          echo "Kiln $version, the mod is built with $(node tools/kiln-compat.mjs current)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # The tag comes before the files. Without them there is nothing to say about the mod: tomorrow's run looks again.
+          if curl -sSfL --retry 3 -o /dev/null "https://frostdev.io/kiln/downloads/$version/sdk/feed/index.json"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Kiln $version has no SDK feed (yet), nothing was checked"
+          fi
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.kiln.outputs.ready
+        with:
+          dotnet-version: 10.0.x
+      # A failure here is one of the network or the feed, not of the mod: the run fails and no issue is opened.
+      - name: Take this Kiln
+        if: steps.kiln.outputs.ready
+        env:
+          VERSION: ${{ steps.kiln.outputs.version }}
+        run: |
+          node tools/kiln-compat.mjs use "$VERSION"
+          dotnet restore tests/KilnChestSorter.Tests
+      # CS0612 and CS0618: a call Kiln marks as deprecated.
+      - name: Build
+        id: build
+        if: steps.kiln.outputs.ready
+        continue-on-error: true
+        run: |
+          dotnet build src/KilnChestSorter -c Release -t:KilnPack "-warnaserror:CS0612;CS0618" 2>&1 | tee "$RUNNER_TEMP/build.log"
+          exit "${PIPESTATUS[0]}"
+      - name: Test
+        id: test
+        if: steps.kiln.outputs.ready
+        continue-on-error: true
+        run: |
+          dotnet test tests/KilnChestSorter.Tests -c Release 2>&1 | tee "$RUNNER_TEMP/test.log"
+          exit "${PIPESTATUS[0]}"
+      - name: Write the issue
+        if: steps.build.outcome == 'failure' || steps.test.outcome == 'failure'
+        env:
+          VERSION: ${{ steps.kiln.outputs.version }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir "$RUNNER_TEMP/issue"
+          node tools/kiln-compat.mjs issue "$VERSION" "$RUN" "$RUNNER_TEMP/issue" "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/test.log"
+          cat "$RUNNER_TEMP/issue/body.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.build.outcome == 'failure' || steps.test.outcome == 'failure'
+        with:
+          name: issue
+          path: ${{ runner.temp }}/issue
+          retention-days: 14
+
+  # Apart from the build, so that nothing of Kiln's packages runs with a token that can write.
+  issue:
+    name: open an issue
+    needs: check
+    if: needs.check.outputs.problem == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: issue
+          path: issue
+      - name: Open it once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title=$(cat issue/title.txt)
+          known=$(gh issue list --state all --limit 500 --json title,url | jq -r --arg t "$title" '[.[] | select(.title == $t)][0].url // empty')
+          if [ -n "$known" ]; then echo "already there: $known"; exit 0; fi
+          gh issue create --title "$title" --body-file issue/body.md
