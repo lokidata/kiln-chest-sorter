@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 (2026-12-27)
+
+- With the mod in your own game: F10 (can be changed) opens a window that finds the category of an item and what a category
+  holds. "Show" makes the chests around you glow, with their name and distance above; time, size and colour can be changed.
+- The page in Kiln menu > Server is open to every player, to look only. Changing the categories needs the same right as before.
+
 ## 0.7.0 (2026-12-26)
 
 First public version. Kiln is still in development, and so is this mod: a new Kiln version can need a new version of it.
