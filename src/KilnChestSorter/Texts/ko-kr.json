@@ -56,7 +56,7 @@
   "error.not_ready": "서버가 아직 아이템을 불러오지 않았습니다. 몇 초 후 다시 시도하세요.",
   "error.failed": "실패했습니다: {0}",
   "game.hosted_title": "{0} (일시정지 메뉴 제외)",
-  "game.change_item": "아이템 변경",
+  "game.change_item": "아이템 찾기 또는 변경",
   "game.find_item": "아이템 찾기",
   "game.browse": "카테고리 보기",
   "game.item": "아이템",

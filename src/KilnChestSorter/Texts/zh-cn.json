@@ -56,7 +56,7 @@
   "error.not_ready": "服务器尚未加载物品。请几秒后重试。",
   "error.failed": "操作失败：{0}",
   "game.hosted_title": "{0}（非暂停菜单）",
-  "game.change_item": "更改物品",
+  "game.change_item": "查找或更改物品",
   "game.find_item": "查找物品",
   "game.browse": "查看分类",
   "game.item": "物品",

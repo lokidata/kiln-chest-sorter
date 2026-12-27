@@ -56,7 +56,7 @@
   "error.not_ready": "Serwer nie wczytał jeszcze przedmiotów. Spróbuj ponownie za kilka sekund.",
   "error.failed": "Nie udało się: {0}",
   "game.hosted_title": "{0} (nie w menu pauzy)",
-  "game.change_item": "Zmień przedmiot",
+  "game.change_item": "Znajdź lub zmień przedmiot",
   "game.find_item": "Znajdź przedmiot",
   "game.browse": "Pokaż kategorię",
   "game.item": "Przedmiot",

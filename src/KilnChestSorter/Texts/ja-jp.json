@@ -56,7 +56,7 @@
   "error.not_ready": "サーバーはまだアイテムを読み込んでいません。数秒後にもう一度お試しください。",
   "error.failed": "うまくいきませんでした: {0}",
   "game.hosted_title": "{0}（ポーズメニュー以外）",
-  "game.change_item": "アイテムを変更",
+  "game.change_item": "アイテムを探す・変更する",
   "game.find_item": "アイテムを探す",
   "game.browse": "カテゴリーを見る",
   "game.item": "アイテム",

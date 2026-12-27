@@ -56,7 +56,7 @@
   "error.not_ready": "Sunucu eşyalarını henüz yüklemedi. Birkaç saniye sonra yeniden deneyin.",
   "error.failed": "İşe yaramadı: {0}",
   "game.hosted_title": "{0} (duraklatma menüsü dışında)",
-  "game.change_item": "Bir eşyayı değiştir",
+  "game.change_item": "Eşya ara veya değiştir",
   "game.find_item": "Eşya ara",
   "game.browse": "Bir kategoriye bak",
   "game.item": "Eşya",

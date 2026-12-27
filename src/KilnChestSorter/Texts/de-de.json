@@ -56,7 +56,7 @@
   "error.not_ready": "Der Server hat seine Gegenstände noch nicht geladen. Versuche es in ein paar Sekunden erneut.",
   "error.failed": "Das hat nicht funktioniert: {0}",
   "game.hosted_title": "{0} (nicht im Pausenmenü)",
-  "game.change_item": "Gegenstand ändern",
+  "game.change_item": "Gegenstand suchen oder ändern",
   "game.find_item": "Gegenstand suchen",
   "game.browse": "Kategorie ansehen",
   "game.item": "Gegenstand",

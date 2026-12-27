@@ -40,8 +40,8 @@ public sealed class CategoryWindowTests : IAsyncDisposable
     {
         Start();
         Assert.Equal(["manage", "browse", "change-item"], Buttons(Ann));
-        Assert.Equal("Changer un objet", _window.Page(Ann).Rows.OfType<ServerButtonRow>().Last().Label);
-        Assert.Equal("Change an item", _window.Page(Bob).Rows.OfType<ServerButtonRow>().Last().Label);
+        Assert.Equal("Chercher ou changer un objet", _window.Page(Ann).Rows.OfType<ServerButtonRow>().Last().Label);
+        Assert.Equal("Find or change an item", _window.Page(Bob).Rows.OfType<ServerButtonRow>().Last().Label);
     }
 
     [Fact]
@@ -50,6 +50,7 @@ public sealed class CategoryWindowTests : IAsyncDisposable
         Start();
         Assert.Equal(["browse", "change-item"], Buttons(Eve));
         Assert.Equal("Chercher un objet", _window.Page(Eve).Rows.OfType<ServerButtonRow>().Last().Label);
+        Assert.StartsWith("Find", _window.Page(Bob).Rows.OfType<ServerButtonRow>().Last().Label);   // who may change it finds it there too
         await Press(Eve, "change-item");
         Assert.Equal("Chercher un objet", _window.Page(Eve).Rows.OfType<ServerTextRow>().First().Text);
         await Press(Eve, "find", ("item", "plat"));

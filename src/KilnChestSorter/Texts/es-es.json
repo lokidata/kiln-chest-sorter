@@ -56,7 +56,7 @@
   "error.not_ready": "El servidor aún no ha cargado sus objetos. Inténtalo de nuevo en unos segundos.",
   "error.failed": "No ha funcionado: {0}",
   "game.hosted_title": "{0} (fuera del menú de pausa)",
-  "game.change_item": "Cambiar un objeto",
+  "game.change_item": "Buscar o cambiar un objeto",
   "game.find_item": "Buscar un objeto",
   "game.browse": "Ver una categoría",
   "game.item": "Objeto",

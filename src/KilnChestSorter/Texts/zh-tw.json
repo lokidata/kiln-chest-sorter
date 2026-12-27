@@ -56,7 +56,7 @@
   "error.not_ready": "伺服器尚未載入物品。請幾秒後再試一次。",
   "error.failed": "操作失敗：{0}",
   "game.hosted_title": "{0}（非暫停選單）",
-  "game.change_item": "變更物品",
+  "game.change_item": "尋找或更改物品",
   "game.find_item": "尋找物品",
   "game.browse": "查看分類",
   "game.item": "物品",

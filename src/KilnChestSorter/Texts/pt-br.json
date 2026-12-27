@@ -56,7 +56,7 @@
   "error.not_ready": "O servidor ainda não carregou os itens. Tente de novo em alguns segundos.",
   "error.failed": "Não funcionou: {0}",
   "game.hosted_title": "{0} (fora do menu de pausa)",
-  "game.change_item": "Alterar um item",
+  "game.change_item": "Procurar ou alterar um item",
   "game.find_item": "Procurar um item",
   "game.browse": "Ver uma categoria",
   "game.item": "Item",
