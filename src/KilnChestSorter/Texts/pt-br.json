@@ -4,6 +4,8 @@
   "chat.uncategorised": "Sem categoria, ficou na mochila: {0}",
   "chat.lock_refused": "Espaço não bloqueado: há espaços bloqueados demais neste servidor.",
   "lock.key": "Bloquear ou desbloquear o espaço da mochila sob o mouse",
+  "find.key": "Encontrar itens e baús",
+  "find.chest": "Baú",
   "popup.success": "Sucesso",
   "popup.warning": "Aviso",
   "page.title": "Organização de baús",

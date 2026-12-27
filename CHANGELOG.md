@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0-dev.1 (a trial, not released)
+
+- With the mod in your own game: F10 (can be changed) makes the chests around you glow, with their name and distance above.
+
 ## 0.7.0 (2026-12-26)
 
 First public version. Kiln is still in development, and so is this mod: a new Kiln version can need a new version of it.

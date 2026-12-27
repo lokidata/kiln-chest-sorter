@@ -4,6 +4,8 @@
   "chat.uncategorised": "Ohne Kategorie, im Rucksack geblieben: {0}",
   "chat.lock_refused": "Platz nicht gesperrt: Auf diesem Server sind schon zu viele Plätze gesperrt.",
   "lock.key": "Rucksackplatz unter der Maus sperren oder entsperren",
+  "find.key": "Gegenstände und Truhen finden",
+  "find.chest": "Truhe",
   "popup.success": "Erfolg",
   "popup.warning": "Warnung",
   "page.title": "Truhen sortieren",

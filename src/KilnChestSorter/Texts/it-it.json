@@ -4,6 +4,8 @@
   "chat.uncategorised": "Senza categoria, rimasto nello zaino: {0}",
   "chat.lock_refused": "Spazio non bloccato: ci sono troppi spazi bloccati su questo server.",
   "lock.key": "Blocca o sblocca lo spazio dello zaino sotto il mouse",
+  "find.key": "Trova oggetti e forzieri",
+  "find.chest": "Forziere",
   "popup.success": "Successo",
   "popup.warning": "Avviso",
   "page.title": "Ordine dei forzieri",

@@ -4,6 +4,8 @@
   "chat.uncategorised": "Bez kategorii, zostaje w plecaku: {0}",
   "chat.lock_refused": "Nie zablokowano miejsca: na tym serwerze jest zbyt wiele zablokowanych miejsc.",
   "lock.key": "Zablokuj lub odblokuj miejsce w plecaku pod myszą",
+  "find.key": "Znajdź przedmioty i skrzynie",
+  "find.chest": "Skrzynia",
   "popup.success": "Sukces",
   "popup.warning": "Ostrzeżenie",
   "page.title": "Sortowanie skrzyń",

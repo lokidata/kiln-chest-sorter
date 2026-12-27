@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Kiln;
 using Kiln.Testing;
+using KilnChestSorter.Find;
 using KilnChestSorter.InGame;
 using KilnChestSorter.Locks;
 using KilnChestSorter.Logic;
@@ -25,6 +26,7 @@ public sealed class ChestSorterMod : Mod
     private ModConfig<SorterConfig> _config = null!;
     private OwnPopups? _popups;
     private LockLink? _link;
+    private Finder? _finder;
     private SlotLocks? _locks;
     private CategoryStore? _store;
     private Sorter? _sorter;
@@ -40,6 +42,7 @@ public sealed class ChestSorterMod : Mod
         _config = Config.Register<SorterConfig>();
         _popups = new OwnPopups(Context.Info.Id, Log);
         _link = new LockLink(Context.Info.Id, Log, OnLockKey);
+        if (Mods.Side == ModSide.Client) _finder = new Finder(Context.Info.Id, Log);
         if (Lifecycle.Phase == ServerPhase.Running) Start();   // a hot load
     }
 
@@ -50,6 +53,7 @@ public sealed class ChestSorterMod : Mod
         _locks?.Stop();
         _link?.Dispose();
         _http?.Dispose();
+        _finder?.Dispose();
         _popups?.Dispose();
     }
 

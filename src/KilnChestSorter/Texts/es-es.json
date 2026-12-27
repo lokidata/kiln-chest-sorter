@@ -4,6 +4,8 @@
   "chat.uncategorised": "Sin categoría, se queda en la mochila: {0}",
   "chat.lock_refused": "Hueco sin bloquear: hay demasiados huecos bloqueados en este servidor.",
   "lock.key": "Bloquear o desbloquear el hueco de la mochila bajo el ratón",
+  "find.key": "Buscar objetos y cofres",
+  "find.chest": "Cofre",
   "popup.success": "Éxito",
   "popup.warning": "Aviso",
   "page.title": "Orden de cofres",

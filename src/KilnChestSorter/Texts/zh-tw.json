@@ -4,6 +4,8 @@
   "chat.uncategorised": "沒有分類，留在背包中：{0}",
   "chat.lock_refused": "未能鎖定格子：此伺服器上鎖定的格子過多。",
   "lock.key": "鎖定或解鎖滑鼠所指的背包格子",
+  "find.key": "尋找物品和箱子",
+  "find.chest": "箱子",
   "popup.success": "成功",
   "popup.warning": "警告",
   "page.title": "箱子整理",

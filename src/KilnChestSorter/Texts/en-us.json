@@ -4,6 +4,8 @@
   "chat.uncategorised": "No category, left in your bag: {0}",
   "chat.lock_refused": "Slot not locked: too many slots are locked on this server.",
   "lock.key": "Lock or unlock the bag slot under the mouse",
+  "find.key": "Find items and chests",
+  "find.chest": "Chest",
   "popup.success": "Success",
   "popup.warning": "Warning",
   "page.title": "Chest sorting",

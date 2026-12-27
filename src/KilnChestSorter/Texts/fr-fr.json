@@ -4,6 +4,8 @@
   "chat.uncategorised": "Sans catégorie, resté dans le sac : {0}",
   "chat.lock_refused": "Emplacement non verrouillé : trop d'emplacements sont verrouillés sur ce serveur.",
   "lock.key": "Verrouiller ou déverrouiller l'emplacement du sac sous la souris",
+  "find.key": "Chercher des objets et des coffres",
+  "find.chest": "Coffre",
   "popup.success": "Succès",
   "popup.warning": "Avertissement",
   "page.title": "Tri des coffres",

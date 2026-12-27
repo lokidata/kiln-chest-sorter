@@ -4,6 +4,8 @@
   "chat.uncategorised": "Kategorisi yok, çantada kaldı: {0}",
   "chat.lock_refused": "Yuva kilitlenmedi: bu sunucuda çok fazla yuva kilitli.",
   "lock.key": "Farenin altındaki çanta yuvasını kilitle veya aç",
+  "find.key": "Eşyaları ve sandıkları bul",
+  "find.chest": "Sandık",
   "popup.success": "Başarılı",
   "popup.warning": "Uyarı",
   "page.title": "Sandık düzenleme",

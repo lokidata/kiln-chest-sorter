@@ -4,6 +4,8 @@
   "chat.uncategorised": "カテゴリーがないためバッグに残りました: {0}",
   "chat.lock_refused": "スロットをロックできません。このサーバーではロックされたスロットが多すぎます。",
   "lock.key": "マウス位置のバッグスロットをロック／解除",
+  "find.key": "アイテムとチェストを探す",
+  "find.chest": "チェスト",
   "popup.success": "成功",
   "popup.warning": "警告",
   "page.title": "チェストの整理",
