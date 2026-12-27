@@ -92,10 +92,16 @@ public sealed class CategorySet
     /// The categories a chest name mentions, in the order of its words. A name of several words counts as a whole, and wins
     /// over the names in it: "Precious stones" is not also "Stones".
     /// </summary>
-    public IReadOnlyList<string> MatchChest(string? chestName)
+    public IReadOnlyList<string> MatchChest(string? chestName) => Match(chestName).Categories;
+
+    /// <summary>The words of a chest name that mention no category, as they are written.</summary>
+    public IReadOnlyList<string> Ignored(string? chestName) => Match(chestName).Ignored;
+
+    private (IReadOnlyList<string> Categories, IReadOnlyList<string> Ignored) Match(string? chestName)
     {
-        var found = new List<string>();
-        var words = Words.Split(chestName);
+        var (found, ignored) = (new List<string>(), new List<string>());
+        var written = Words.Written(chestName);
+        List<string> words = [.. written.Select(Words.Fold)];
         for (var at = 0; at < words.Count;)
         {
             var length = Math.Min(_longest, words.Count - at);
@@ -103,9 +109,10 @@ public sealed class CategorySet
             while (length > 0 && !Find([.. words.Skip(at).Take(length)], out categories)) length--;
             foreach (var category in categories ?? [])
                 if (!found.Contains(category)) found.Add(category);
+            if (length == 0) ignored.Add(written[at]);
             at += Math.Max(length, 1);
         }
-        return found;
+        return (found, ignored);
     }
 
     private bool Find(IReadOnlyList<string> words, [NotNullWhen(true)] out List<string>? categories) =>

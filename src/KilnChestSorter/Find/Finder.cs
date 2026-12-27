@@ -30,7 +30,7 @@ internal sealed class Finder : IDisposable
         (_log, _askCategories, _askChests) = (log, askCategories, askChests);
         _settings = Config.Register<FindSettings>(ConfigKind.Client, "find");
         _lights = new ChestLights(new ChestSigns(() => _settings.Value));
-        _window = new FindWindow(wish => Client.Post(() => Ask(wish)));
+        _window = new FindWindow(wish => Client.Post(() => Ask(wish)), () => Client.Post(() => _askChests()));
         _key = KeyBindings.Register($"{id}.find", "F10", () => Client.Post(Toggle), Texts.In(Game.Language)["find.key"]);
         Client.Tick += OnTick;
         Network.Disconnected += OnDisconnected;
@@ -63,6 +63,7 @@ internal sealed class Finder : IDisposable
     {
         (_revision, _wish) = (0, null);
         _window.Categories(null, isAnswer: false);
+        _window.Chests([]);
         _lights.Stop();
     });
 
@@ -72,6 +73,7 @@ internal sealed class Finder : IDisposable
         {
             if (!Client.InGame) return;
             if (!_askCategories(_revision)) _window.Categories(null, isAnswer: true);
+            _askChests();   // for the names
         }
         _window.Toggle();
     }
@@ -86,8 +88,6 @@ internal sealed class Finder : IDisposable
 
     private void Look(IReadOnlyList<uint> players)
     {
-        if (_wish is not { } wish) return;
-        _wish = null;
         if (!Capabilities.Is(ClientItems.ReadCapability) || ClientItems.Position(Client.LocalPlayer) is not { } player)
         {
             _log.Info($"find: the chests cannot be read now: {Capabilities.Why(ClientItems.ReadCapability)}");
@@ -95,6 +95,9 @@ internal sealed class Finder : IDisposable
         }
         var now = _settings.Value;
         var near = ChestLights.Near(ChestFinder.Allowed(ClientChests.Around(player), players.ToHashSet()), now.Metres);
+        _window.Chests(near);
+        if (_wish is not { } wish) return;
+        _wish = null;
         var found = wish.Chests(near);
         var shown = _lights.Show(found, TimeSpan.FromSeconds(now.Seconds), _clock.Elapsed);
         _log.Info($"find: {players.Count} chests of players, {near.Count} within {now.Metres} m, {found.Count} for \"{wish.Name}\", {shown} shown");

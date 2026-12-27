@@ -32,13 +32,16 @@ public static class Words
         folded.Length > 3 && folded.EndsWith('s') ? folded[..^1] : folded;
 
     /// <summary>The folded words of a name, cut at everything that is neither a letter nor a digit.</summary>
-    public static IReadOnlyList<string> Split(string? name)
+    public static IReadOnlyList<string> Split(string? name) => [.. Written(name).Select(Fold)];
+
+    /// <summary>The same words as they are written.</summary>
+    public static IReadOnlyList<string> Written(string? name)
     {
         var words = new List<string>();
         var word = new StringBuilder();
-        foreach (var c in Fold(name ?? "") + " ")
+        foreach (var c in (name ?? "") + " ")
         {
-            if (char.IsLetterOrDigit(c))
+            if (char.IsLetterOrDigit(c) || (word.Length > 0 && CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark))
             {
                 word.Append(c);
                 continue;

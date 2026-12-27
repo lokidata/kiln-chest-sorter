@@ -9,30 +9,37 @@ namespace KilnChestSorter.Find;
 /// <summary>The window that finds items and categories: a list on the left, what is chosen on the right.</summary>
 internal sealed class FindWindow : IDisposable
 {
-    private const int ItemsTab = 0;
+    private const int ItemsTab = 0, CategoriesTab = 1, NamesTab = 2;
+    private const string ChestIcon = "icons.crafting.production";
     private const string CategoryIcon = "icons.crafting.resources";
 
     private readonly Action<FindWish> _show;
+    private readonly Action _lookAround;
     private readonly UiScreen _screen;
     private readonly UiKit _kit = new();
-    private readonly UiScrollList _items = new() { Selected = 0 }, _categories = new() { Selected = 0 }, _content = new();
+    private readonly UiScrollList _items = new() { Selected = 0 }, _categories = new() { Selected = 0 }, _content = new(), _named = new() { Selected = -1 };
 
     // Render thread.
     private readonly FindView _view = new();
     private CategorySet? _set;
-    private string _query = "";
+    private string _query = "", _name = "";
+    private IReadOnlyList<NamedChest> _chests = [];
+    private IReadOnlyList<NearbyChest>? _chestsOf;
+    private ReadName _read = new([], []);
     private int _tab;
     private object? _catalogue;
     private Known? _taken;
 
+    private volatile IReadOnlyList<NearbyChest> _nearby = [];
     private volatile Known _known = new(null, false);
 
     private sealed record Known(CategorySet? Set, bool IsAnswer);
 
     /// <param name="show">Takes what the player wants to be shown. Runs on the render thread.</param>
-    public FindWindow(Action<FindWish> show)
+    /// <param name="lookAround">Asks for the chests nearby, which come by <see cref="Chests"/>. Runs on the render thread.</param>
+    public FindWindow(Action<FindWish> show, Action lookAround)
     {
-        _show = show;
+        (_show, _lookAround) = (show, lookAround);
         _screen = Ui.Screen(Texts.In(Game.Language)["page.title"], Draw, new UiScreenOptions { Width = 1280, Height = 800, PlacementId = "find", ClassicLook = false });
     }
 
@@ -45,6 +52,9 @@ internal sealed class FindWindow : IDisposable
     /// <param name="isAnswer">False while the server was not asked.</param>
     public void Categories(CategorySet? set, bool isAnswer) => _known = new(set, isAnswer);
 
+    /// <summary>Takes the players' chests nearby. Any thread.</summary>
+    public void Chests(IReadOnlyList<NearbyChest> chests) => _nearby = chests;
+
     public void Dispose() => _screen.Dispose();
 
     private void Draw(UiDraw ui)
@@ -56,7 +66,8 @@ internal sealed class FindWindow : IDisposable
         var found = _tab == ItemsTab ? _view.Find(_query) : [];
         Book(ui, k, book, texts, found);
         if (_tab == ItemsTab) Item(ui, k, info, texts, At(found, _items.Selected));
-        else Category(ui, k, info, texts, At(_view.CategoryNames, _categories.Selected));
+        else if (_tab == CategoriesTab) Category(ui, k, info, texts, At(_view.CategoryNames, _categories.Selected));
+        else Name(ui, k, info, texts, At(_chests, _named.Selected));
     }
 
     // What came from other threads since the last frame.
@@ -66,6 +77,13 @@ internal sealed class FindWindow : IDisposable
         {
             (_taken, _set) = (known, known.Set);
             _view.Categories(_set);
+            (_chestsOf, _read) = (null, Read());
+        }
+        if (_nearby is var nearby && nearby != _chestsOf)
+        {
+            var chosen = At(_chests, _named.Selected)?.Chest.Id;
+            (_chestsOf, _chests) = (nearby, ChestNames.Of(nearby, _set));
+            _named.Selected = _chests.ToList().FindIndex(c => c.Chest.Id == chosen);
         }
         var revision = (object)(GameItemCatalog.Ready, GameItemCatalog.Revision);
         if (revision.Equals(_catalogue)) return;
@@ -82,12 +100,12 @@ internal sealed class FindWindow : IDisposable
         if (!ui.BeginGamePanel("##find.book", UiPanelStyle.Book, book.Width / k.Scale, book.Height / k.Scale)) return;
         try
         {
-            var count = _tab == ItemsTab ? found.Count : _view.CategoryNames.Count;
-            string[] tabs = [texts["find.items"], texts["page.categories"]];
+            var count = _tab switch { ItemsTab => found.Count, CategoriesTab => _view.CategoryNames.Count, _ => _chests.Count };
+            string[] tabs = [texts["find.items"], texts["page.categories"], texts["find.names"]];
             k.BookHead(book, tabs[_tab], Number(count));
             var (search, list, foot) = k.BookLayout(book);
             ui.PlaceNextWidget(search.X, search.Y, search.X + search.Width, search.Y + k.U(47));
-            ui.TabStrip("##find.tabs", tabs, ref _tab);
+            if (ui.TabStrip("##find.tabs", tabs, ref _tab) && _tab == NamesTab) _lookAround();
             if (_tab == ItemsTab)
             {
                 ui.PlaceNextWidget(search.X, list.Y, search.X + search.Width, list.Y + search.Height);
@@ -96,12 +114,21 @@ internal sealed class FindWindow : IDisposable
                     _items.Selected = 0;
                     _items.ScrollToTop();
                 }
-                list = list with { Y = list.Y + search.Height + k.U(10), Height = Math.Max(0, list.Height - search.Height - k.U(10)) };
+                list = Below(k, list, search);
             }
-            var rows = _tab == ItemsTab ? _items : _categories;
-            Rows(ui, k, list, "find.list", rows, count, texts["page.empty"], i => _tab == ItemsTab
-                ? new UiRowContent { Title = found[i].Label, Trailing = Of(found[i], texts), Icon = Ui.ItemImage(new ItemId(found[i].Id)) }
-                : new UiRowContent { Title = _view.CategoryNames[i], Trailing = Number(_view.In(_view.CategoryNames[i]).Count), Icon = Picture(_view.CategoryNames[i]) });
+            if (_tab == NamesTab)
+            {
+                ui.PlaceNextWidget(search.X, list.Y, search.X + search.Width, list.Y + search.Height);
+                if (ui.SearchField("##find.name", ref _name, texts["find.try"])) (_named.Selected, _read) = (-1, Read());
+                list = Below(k, list, search);
+            }
+            var rows = _tab switch { ItemsTab => _items, CategoriesTab => _categories, _ => _named };
+            Rows(ui, k, list, "find.list", rows, count, texts[_tab == NamesTab ? "find.none_named" : "page.empty"], i => _tab switch
+            {
+                ItemsTab => new UiRowContent { Title = found[i].Label, Trailing = Of(found[i], texts), Icon = Ui.ItemImage(new ItemId(found[i].Id)) },
+                NamesTab => Row(_chests[i], texts),
+                _ => new UiRowContent { Title = _view.CategoryNames[i], Trailing = Number(_view.In(_view.CategoryNames[i]).Count), Icon = Picture(_view.CategoryNames[i]) },
+            });
             k.BookFoot(foot, count == 0 ? null : k.RangeText(rows));
         }
         finally
@@ -151,6 +178,37 @@ internal sealed class FindWindow : IDisposable
         if (_set is { } set) Show(k, info, texts, new FindWish(category!, chests => ChestFinder.OfCategory(chests, category!, set)));
     });
 
+    // A chosen chest, or the name in the field.
+    private void Name(UiDraw ui, UiKit k, UiRect info, IReadOnlyDictionary<string, string> texts, NamedChest? chest)
+    {
+        var name = chest?.Chest.Name ?? _name.Trim();
+        var read = chest?.Read ?? _read;
+        Inspector(ui, k, info, texts, _set != null && name.Length > 0, () =>
+        {
+            var (x0, x1) = Sides(k, info);
+            var y = k.InspectorTop(info, ChestIcon, texts["find.chest"], name);
+            if (read.IsUnknown) y = k.Pair(x0, x1, y, texts["game.category"], texts["page.none"]);
+            foreach (var category in read.Categories) y = k.Pair(x0, x1, y, texts["game.category"], category);
+            if (read.Ignored.Count > 0) k.Pair(x0, x1, y, texts["find.ignored"], string.Join(", ", read.Ignored));
+            if (chest != null) Show(k, info, texts, new FindWish(name, chests => [.. chests.Where(c => c.Id == chest.Chest.Id)]));
+        });
+    }
+
+    private static UiRowContent Row(NamedChest chest, IReadOnlyDictionary<string, string> texts) => new()
+    {
+        Title = chest.Chest.Name,
+        Subtitle = chest.Read.IsUnknown ? null : string.Join(", ", chest.Read.Categories),
+        Trailing = $"{Math.Round(chest.Chest.Distance).ToString(CultureInfo.InvariantCulture)} m",
+        Badge = chest.Read.IsUnknown ? texts["page.none"] : null,
+        Tone = UiTone.Warn,
+        SmallIcon = true,
+    };
+
+    private ReadName Read() => _set == null ? new([], []) : ChestNames.Read(_name, _set);
+
+    private static UiRect Below(UiKit k, UiRect list, UiRect field) =>
+        list with { Y = list.Y + field.Height + k.U(10), Height = Math.Max(0, list.Height - field.Height - k.U(10)) };
+
     private void Inspector(UiDraw ui, UiKit k, UiRect info, IReadOnlyDictionary<string, string> texts, bool isChosen, Action draw)
     {
         k.At(info.X, info.Y);
@@ -164,7 +222,7 @@ internal sealed class FindWindow : IDisposable
             }
             var (x0, x1) = Sides(k, info);
             var y = k.InspectorTop(info, CategoryIcon, "", texts["page.title"]);
-            k.Paragraph(x0, y, x1 - x0, _set == null ? NoCategories(texts) : texts["page.description"], GameTextStyle.UiBody, 24, UiToken.Sub, 4, 1.36f);
+            k.Paragraph(x0, y, x1 - x0, _set == null ? NoCategories(texts) : texts[_tab == NamesTab ? "find.names_hint" : "page.description"], GameTextStyle.UiBody, 24, UiToken.Sub, 4, 1.36f);
         }
         finally
         {

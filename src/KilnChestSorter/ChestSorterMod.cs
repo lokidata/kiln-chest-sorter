@@ -93,7 +93,7 @@ public sealed class ChestSorterMod : Mod
         var game = new KilnGame(Log, item => names.Name(ChatLanguage(), item), () => _config.Value, _popups!.Show, _popups!.SecondsOf);
         _locks = new SlotLocks(new KilnLockGame(Log, _link!.Send, player => game.Tell(player, Messages.LockRefused(_config.Value.Language))));
         _desk = new FindDesk(() => _store.Current, FindLink.PlayerChests);
-        _sorter = new Sorter(game, () => _store.Current, () => _config.Value.Language, _locks.IsLocked);
+        _sorter = new Sorter(game, () => _store.Current, () => _config.Value.Language, _locks.IsLocked, () => _config.Value.FullChests);
 
         Events.On<InteractEvent>(OnInteract, EventPriority.Monitor);
         Events.On<InventoryTransferEvent>(OnTransfer);

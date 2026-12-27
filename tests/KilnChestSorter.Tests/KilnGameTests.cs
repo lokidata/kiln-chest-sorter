@@ -70,5 +70,8 @@ public sealed class KilnGameTests : IDisposable
     }
 
     [Fact]
+    public void Full_chests_are_told_by_default() => Assert.True(new SorterConfig().FullChests);
+
+    [Fact]
     public void Popups_are_the_default() => Assert.Equal(MessageStyle.Popup, new SorterConfig().Messages);
 }

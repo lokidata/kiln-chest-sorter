@@ -1,5 +1,10 @@
 namespace KilnChestSorter.Logic;
 
+/// <summary>What became of a stack on its way into a chest.</summary>
+/// <param name="Count">How many items moved.</param>
+/// <param name="IsFull">The rest stayed because the chest has no room for it, not for another reason.</param>
+public readonly record struct Moved(int Count, bool IsFull);
+
 /// <summary>What the sorter needs from the game. Players and chests are entity ids. Everything runs on the tick thread.</summary>
 public interface IGame
 {
@@ -16,8 +21,7 @@ public interface IGame
     IDisposable? Protect(uint player, uint item);
 
     /// <summary>Moves a stack into a chest, or the part that fits.</summary>
-    /// <returns>How many items moved.</returns>
-    Task<int> Move(uint player, BagStack stack, uint chest);
+    Task<Moved> Move(uint player, BagStack stack, uint chest);
 
     /// <summary>Runs the game's quick stack into a chest.</summary>
     /// <returns>How many items moved.</returns>

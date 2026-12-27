@@ -9,7 +9,8 @@ namespace KilnChestSorter.Logic;
 /// <param name="categories">The categories now.</param>
 /// <param name="language">The language of the messages.</param>
 /// <param name="locked">True for a bag slot its player locked.</param>
-public sealed class Sorter(IGame game, Func<CategorySet> categories, Func<MessageLanguage> language, Func<uint, ulong, bool>? locked = null)
+/// <param name="tellFull">False when players do not want to hear of full chests.</param>
+public sealed class Sorter(IGame game, Func<CategorySet> categories, Func<MessageLanguage> language, Func<uint, ulong, bool>? locked = null, Func<bool>? tellFull = null)
 {
     /// <summary>How long a protection waits for the station; in real time, as the length of a server step varies.</summary>
     private static readonly TimeSpan ProtectionTime = TimeSpan.FromSeconds(3);
@@ -91,7 +92,7 @@ public sealed class Sorter(IGame game, Func<CategorySet> categories, Func<Messag
             var byStation = protection != null;
             var named = chests.Count(c => set.MatchChest(c.Name).Count > 0);
 
-            var moved = await FillNamedChests(player, chests, set);
+            var (moved, full) = await FillNamedChests(player, chests, set);
             protection?.End();
             var stacked = batch.Stacked;
             if (byStation) stacked += await StackTheRest(player, batch.Chests, set);
@@ -101,6 +102,7 @@ public sealed class Sorter(IGame game, Func<CategorySet> categories, Func<Messag
             if (!byStation && named == 0) return;   // the game did it all, as without the mod
 
             if (Messages.Sorted(language(), moved, stacked) is { } text) game.Tell(player, text);
+            if (tellFull?.Invoke() != false && Messages.Full(language(), full) is { } warning) game.Tell(player, warning);
             if (byStation) WarnAboutUncategorised(player, set);
         }
         catch (Exception e)
@@ -114,21 +116,25 @@ public sealed class Sorter(IGame game, Func<CategorySet> categories, Func<Messag
         }
     }
 
-    private async Task<List<(string Category, int Count)>> FillNamedChests(uint player, List<ChestInfo> chests, CategorySet set)
+    private async Task<(List<(string Category, int Count)> Moved, List<(string Category, string Item, int Count)> Full)> FillNamedChests(uint player, List<ChestInfo> chests, CategorySet set)
     {
         var moved = new List<(string, int)>();
+        var full = new List<(string, string, int)>();
         foreach (var plan in SortPlanner.Plan(Bag(player), chests, set))
         {
             var left = plan.Stack;
+            var isFull = true;
             foreach (var target in plan.Targets)
             {
-                var count = await game.Move(player, left, target.Chest);
+                var (count, noRoom) = await game.Move(player, left, target.Chest);
                 if (count > 0) moved.Add((target.Category, count));
                 left = left with { Count = left.Count - count };
                 if (left.Count <= 0) break;
+                isFull &= noRoom;
             }
+            if (left.Count > 0 && isFull) full.Add((plan.Targets[0].Category, game.ItemName(left.Item), left.Count));
         }
-        return moved;
+        return (moved, full);
     }
 
     private async Task<int> StackTheRest(uint player, List<uint> chests, CategorySet set)

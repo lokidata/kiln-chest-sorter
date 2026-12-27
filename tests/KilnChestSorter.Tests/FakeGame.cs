@@ -21,6 +21,7 @@ internal sealed class FakeGame : IGame
     public TaskCompletionSource? Gate;
     public bool ProtectionFails;
     public bool MovesThrow;
+    public bool MovesAreRefused;
 
     public IReadOnlyList<BagStack> Bag(uint player) => Bags.TryGetValue(player, out var bag) ? [.. bag] : [];
     public string? ChestName(uint chest) => Chests[chest].Name;
@@ -36,11 +37,13 @@ internal sealed class FakeGame : IGame
         return new Rule(() => Protected.Remove((player, item)));
     }
 
-    public async Task<int> Move(uint player, BagStack stack, uint chest)
+    public async Task<Moved> Move(uint player, BagStack stack, uint chest)
     {
         if (Gate != null) await Gate.Task;
         if (MovesThrow) throw new InvalidOperationException("broken");
-        return Put(player, stack, chest);
+        if (MovesAreRefused) return new Moved(0, false);
+        var moved = Put(player, stack, chest);
+        return new Moved(moved, moved < stack.Count);
     }
 
     public Task<int> QuickStack(uint player, uint chest) =>

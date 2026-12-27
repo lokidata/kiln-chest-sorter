@@ -14,4 +14,7 @@ public sealed class SorterConfig
 
     [Comment("Where players read the messages: Popup, Chat or Both. A player whose game shows no popups reads them in the chat.")]
     public MessageStyle Messages { get; set; } = MessageStyle.Popup;
+
+    [Comment("Tell players which items found no room in the chests of their category.")]
+    public bool FullChests { get; set; } = true;
 }

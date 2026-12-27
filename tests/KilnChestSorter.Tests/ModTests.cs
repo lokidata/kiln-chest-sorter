@@ -59,7 +59,7 @@ public sealed class ModTests
         kiln.Load<ChestSorterMod>();
         kiln.Step(5);
         var settings = Assert.Single(Config.All, c => c.Id == "kiln-chest-sorter");
-        Assert.Equal(["language", "downloadItemNames", "messages"], settings.Entries.Select(e => e.Path));
+        Assert.Equal(["language", "downloadItemNames", "messages", "fullChests"], settings.Entries.Select(e => e.Path));
     }
 
     // A player's log has to tell why a popup is not on the screen.

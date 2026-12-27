@@ -47,6 +47,20 @@ public sealed class MessagesTests
     public void Uncategorised_is_nothing_without_items() => Assert.Null(Messages.Uncategorised(MessageLanguage.French, []));
 
     [Fact]
+    public void Full_lists_what_found_no_room_by_category()
+    {
+        var message = Messages.Full(MessageLanguage.French, [("Bois", "bûches", 30), ("Minerais", "fer", 12), ("Bois", "bûches", 15), ("Bois", "planches", 2)])!;
+        Assert.Equal("Plus de place : Bois (45 bûches, 2 planches), Minerais (12 fer)", message.Text);
+        Assert.True(message.IsWarning);
+        Assert.Null(Messages.Full(MessageLanguage.French, []));
+    }
+
+    [Fact]
+    public void Full_names_three_items_of_a_category_at_most() =>
+        Assert.Equal("No room left: Wood (1 a, 1 b, 1 c… (+2))",
+            Messages.Full(MessageLanguage.English, [.. "abcde".Select(c => ("Wood", c.ToString(), 1))])!.Text);
+
+    [Fact]
     public void Only_items_without_a_category_are_a_warning()
     {
         Assert.False(Messages.Sorted(MessageLanguage.English, [("Ores", 1)])!.IsWarning);

@@ -40,11 +40,11 @@ internal sealed class KilnGame(Logger log, Func<uint, string?>? translate = null
         }
     }
 
-    public async Task<int> Move(uint player, BagStack stack, uint chest)
+    public async Task<Moved> Move(uint player, BagStack stack, uint chest)
     {
         var result = await Items.Move(new EntityId(player), new SlotId(stack.Slot), new EntityId(chest));
         if (!result.Succeeded && result.Status != ItemsStatus.NoRoom) log.Info($"{ItemName(stack.Item)} stays in the bag: {result}");
-        return result.Done;
+        return new Moved(result.Done, result.Status is ItemsStatus.NoRoom or ItemsStatus.Partial);
     }
 
     public async Task<int> QuickStack(uint player, uint chest)

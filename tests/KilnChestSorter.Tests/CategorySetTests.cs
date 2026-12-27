@@ -142,4 +142,14 @@ public sealed class CategorySetTests
         Assert.Equal(["Food", "Wood"], set.MatchChest("food, Wood"));
         Assert.Equal(["Ores"], set.MatchChest("Ore"));
     }
+
+    [Fact]
+    public void The_words_of_a_chest_name_that_say_nothing_are_told()
+    {
+        var set = CategorySet.Read("""{"categories": {"Pierres précieuses": {}, "Bois": {"words": ["bûches"]}}}""", []);
+        Assert.Equal(["Grand", "de", "2"], set.Ignored("Grand de Bûches 2"));
+        Assert.Equal(["précieux"], set.Ignored("pierre précieuse, précieux"));
+        Assert.Empty(set.Ignored("BOIS"));
+        Assert.Empty(set.Ignored(null));
+    }
 }
