@@ -243,7 +243,7 @@ public sealed class CategoryWindow(CategoryStore store, ItemNames names, Func<Se
         if (view.Names.Count > 0)
         {
             AddCategories(rows, view, texts, CategoryBytes);
-            buttons.Add(new ServerButtonRow { Id = "see", Label = texts["find.show"], Sends = [view.Row("category")] });
+            buttons.Add(new ServerButtonRow { Id = "see", Label = texts["game.browse"], Sends = [view.Row("category")] });
         }
         if (view.Category is { } category && store.Current is var set && set.Names.Contains(category))
         {

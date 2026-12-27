@@ -81,6 +81,8 @@ public sealed class CategoryWindowTests : IAsyncDisposable
         Start();
         await Press(Eve, "browse");
         Assert.Equal(["back", "see"], Buttons(Eve));
+        // Not the word of the find window, where it makes chests glow.
+        Assert.Equal("Voir une catégorie", _window.Page(Eve).Rows.OfType<ServerButtonRow>().Single(r => r.Id == "see").Label);
         Assert.True((await Press(Eve, "see", ("category", "Nourriture (3)"))).Ok);
         Assert.Equal("Nourriture (3)", Chosen(Eve, "category"));
         var texts = _window.Page(Eve).Rows.OfType<ServerTextRow>().Select(r => r.Text).ToList();
