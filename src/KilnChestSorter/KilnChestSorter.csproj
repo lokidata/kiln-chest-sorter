@@ -2,7 +2,7 @@
   <PropertyGroup>
     <KilnModId>kiln-chest-sorter</KilnModId>
     <KilnModName>Kiln Chest Sorter</KilnModName>
-    <Version>0.8.0-dev.2</Version>
+    <Version>0.8.0</Version>
     <Authors>lokidata</Authors>
     <Description>Sorts your items into chests named after item categories.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
