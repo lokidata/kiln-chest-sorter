@@ -1,14 +1,14 @@
 # Changelog
 
-## 0.9.0-dev.6 (a trial, not released)
+## 0.9.0 (2026-12-29)
 
 - A message says which items found no room in the chests of their category. `fullChests` turns it off for the server.
 - The find window (F10) has a third tab, "Chest names": type a name to see its categories and the words that say nothing, and
   see how the names of the chests around you are understood.
 - A long popup has its list under its title, no longer half in bold.
-- While you rename a chest, the frames of locked slots are no longer over the window, and the letter L no longer locks the
-  slot under the mouse.
-- Changing the tab of the find window no longer logs an error (0.8.0 did, and from the fifth on it closed the window).
+- Fixed: while you rename a chest, the frames of locked slots were over the window, and the letter L locked the slot under the
+  mouse.
+- Fixed: changing the tab of the find window could log an error, and from the fifth on it closed the window.
 
 ## 0.8.0 (2026-12-27)
 
