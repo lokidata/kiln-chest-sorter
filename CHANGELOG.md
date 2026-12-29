@@ -6,6 +6,7 @@
 - The find window (F10) has a third tab, "Chest names": type a name to see its categories and the words that say nothing, and
   see how the names of the chests around you are understood.
 - A long popup has its list under its title, no longer half in bold.
+- The frames of locked slots are no longer over the game's window to rename a chest.
 
 ## 0.8.0 (2026-12-27)
 

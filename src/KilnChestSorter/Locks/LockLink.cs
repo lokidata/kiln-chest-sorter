@@ -13,6 +13,7 @@ internal sealed class LockLink : IDisposable
     private static readonly SlotMark Mark = new(Color.FromRgba(0xf0c35aff));
 
     private readonly Logger _log;
+    private readonly Func<InventoryScreen?> _screen;
     private readonly NetChannel _channel;
     private readonly KeyBinding? _key;
     private readonly Lock _gate = new();
@@ -23,9 +24,10 @@ internal sealed class LockLink : IDisposable
     /// <param name="id">The mod's id.</param>
     /// <param name="log">The mod's log.</param>
     /// <param name="toggle">Server, tick thread: a player pressed the key over a slot.</param>
-    public LockLink(string id, Logger log, Action<EntityId, ulong> toggle)
+    /// <param name="screen">Player's game: the bag or chest that is open.</param>
+    public LockLink(string id, Logger log, Action<EntityId, ulong> toggle, Func<InventoryScreen?>? screen = null)
     {
-        _log = log;
+        (_log, _screen) = (log, screen ?? (() => Ui.Inventory.Screen));
         _channel = Network.Channel($"{id}:locks", "1", required: false)
             .Register<ToggleLock>((message, context) => toggle(context.Player, message.Slot), NetDirection.ToServer)
             .Register<LockedSlots>((message, _) => Show(message.Slots), NetDirection.ToClient);
@@ -55,12 +57,13 @@ internal sealed class LockLink : IDisposable
     private void OnKey()
     {
         if (!Capabilities.Is(Ui.Inventory.MarkCapability)) return;   // a slot that cannot be marked is not locked
-        if (Ui.Inventory.Screen == null || Ui.Inventory.Hovered is not { } slot || slot.InventoryPage.IsNone) return;
+        if (!CanLock || Ui.Inventory.Hovered is not { } slot || slot.InventoryPage.IsNone) return;
         var id = SlotOf(slot);
         if (!_channel.SendToServer(new ToggleLock(id))) _log.Info($"locks: this server does not take a lock of slot {new SlotId(id)}");
     }
 
-    private void Show(IReadOnlyList<ulong> slots)
+    /// <summary>Player's game: marks these slots and no others.</summary>
+    internal void Show(IReadOnlyList<ulong> slots)
     {
         lock (_gate)
         {
@@ -72,10 +75,14 @@ internal sealed class LockLink : IDisposable
             }
             else if (_marks == null && Capabilities.Is(Ui.Inventory.MarkCapability))
             {
-                _marks = Ui.Inventory.MarkWhen(slot => _marked.Contains(SlotOf(slot)) ? Mark : null);   // render thread
+                _marks = Ui.Inventory.MarkWhen(slot => CanLock && _marked.Contains(SlotOf(slot)) ? Mark : null);   // render thread
             }
         }
     }
+
+    // The bag or a chest is open, with nothing over it: the game draws the bag behind its window to rename a chest too, where
+    // the key is a letter of the name and marks would be over the window.
+    private bool CanLock => _screen() != null;
 
     private static ulong SlotOf(VisibleSlot slot) => slot.InventoryPage.Value | (ulong)slot.SlotIndex << 32;
 }
