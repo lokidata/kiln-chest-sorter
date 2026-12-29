@@ -87,6 +87,7 @@ Needs the .NET 10 SDK. The Kiln MDK 0.2.0-dev.33.36 comes from Kiln's public fee
     dotnet build -c Release -t:KilnPack src/KilnChestSorter   # the .kiln, in bin/Release
     dotnet test tests/KilnChestSorter.Tests      # no game needed
     node --test tests/compat/*.test.mjs          # the check against new Kiln versions
+    python3 -m unittest discover -s tests/night  # the night check on a test server
     cd tests/page && npm ci && npx playwright install chromium && npm test   # the Kilnwarden page
     kiln test kiln-chest-sorter                  # on a test server only: it spawns and destroys chests
 
@@ -95,6 +96,10 @@ part of the mod's package.
 
 The workflow **Kiln compatibility** builds and tests the mod with the newest Kiln every day. It opens an issue when something
 breaks or is deprecated, and releases nothing: a new Kiln version alone is no reason for a new version of the mod.
+
+GitHub cannot run the game, so `tools/night_check.py` does the rest on a test server, every night from cron. When a new Kiln is out
+and nobody plays, it copies the server, installs that Kiln and the released mod, and runs the mod's tests in the game. When all
+pass, the new Kiln stays and the world is put back as it was. When not, the whole server is put back and an issue is opened.
 
 To release: set `Version` in the project file, write its notes in `CHANGELOG.md`, then run the workflow **Release** on `main`. It
 tests, tags and publishes.
