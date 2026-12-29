@@ -4,29 +4,81 @@ using KilnChestSorter.Locks;
 
 namespace KilnChestSorter.Tests;
 
-/// <summary>The gold frames of locked slots in the player's game.</summary>
-public sealed class LockMarkTests
+/// <summary>Locked slots in the player's game: the gold frames, and the slot the key takes.</summary>
+public sealed class LockMarkTests : IDisposable
 {
+    private const ulong LockedId = 77 | 2ul << 32;
     private static readonly EntityId Chest = new(500);
     private static readonly FakeInventorySlot Locked = new(7, 3, InventoryPage: 77, SlotIndex: 2), Free = Locked with { SlotIndex = 3 };
 
-    // The game still draws the bag behind its window to rename a chest, and Kiln draws marks over all of it.
-    [Fact]
-    public void Marks_are_only_on_the_screens_where_a_slot_can_be_locked()
+    private readonly KilnHarness _kiln = new(new KilnHarnessOptions { Side = HarnessSide.JoinedClient });
+    private readonly LockLink _link;
+    private long _now = 10_000;
+
+    public LockMarkTests()
     {
-        using var kiln = new KilnHarness(new KilnHarnessOptions { Side = HarnessSide.JoinedClient });
-        kiln.Load<ChestSorterMod>();
-        kiln.Step(5);
-        using var link = kiln.Run(() => new LockLink("test", null!, (_, _) => { }, () => kiln.UiInventory.Screen));
-        kiln.Run(() => link.Show([77 | 2ul << 32]));
-        kiln.UiInventory.OpenBackpack(Locked, Free);
-        Assert.NotNull(kiln.UiInventory.MarkOf(0));
-        Assert.Null(kiln.UiInventory.MarkOf(1));
-        kiln.UiInventory.OpenChest(Chest, Locked);
-        Assert.NotNull(kiln.UiInventory.MarkOf(0));
-        kiln.UiInventory.Draw(HudScreen.Rename, Locked);
-        Assert.Null(kiln.UiInventory.MarkOf(0));
-        kiln.UiInventory.OpenChest(Chest, Locked);
-        Assert.NotNull(kiln.UiInventory.MarkOf(0));
+        _kiln.Load<ChestSorterMod>();
+        _kiln.Step(5);
+        _link = _kiln.Run(() => new LockLink("test", null!, (_, _) => { }, () => _kiln.UiInventory.Screen, () => _now));
+        _kiln.Run(() => _link.Show([LockedId]));
+    }
+
+    public void Dispose()
+    {
+        _link.Dispose();
+        _kiln.Dispose();
+    }
+
+    // Seen in the game (0.2.0-dev.33.38): its window to rename a chest is no screen of its own, the bag is drawn behind it,
+    // and the only thing that changes is that no slot is selected any more. The mouse still finds the slots.
+    private void OpenChest(bool isRenamed)
+    {
+        _kiln.UiInventory.OpenChest(Chest, Locked, Free);
+        _kiln.UiInventory.Select(isRenamed ? null : 1);
+        _kiln.UiInventory.Hover(0);
+    }
+
+    [Fact]
+    public void An_open_chest_shows_the_marks_and_the_key_takes_the_slot_under_the_mouse()
+    {
+        OpenChest(isRenamed: false);
+        Assert.NotNull(_kiln.UiInventory.MarkOf(0));
+        Assert.Null(_kiln.UiInventory.MarkOf(1));
+        Assert.Equal(LockedId, _kiln.Run(_link.SlotToLock));
+    }
+
+    [Fact]
+    public void The_window_to_rename_a_chest_has_no_marks_over_it_and_the_key_is_a_letter()
+    {
+        OpenChest(isRenamed: true);
+        Assert.Null(_kiln.UiInventory.MarkOf(0));
+        Assert.Null(_kiln.Run(_link.SlotToLock));
+        OpenChest(isRenamed: false);
+        Assert.NotNull(_kiln.UiInventory.MarkOf(0));
+    }
+
+    // The game selects none for a frame when the mouse takes over from the keys.
+    [Fact]
+    public void Marks_do_not_blink()
+    {
+        OpenChest(isRenamed: false);
+        Assert.NotNull(_kiln.UiInventory.MarkOf(0));
+        OpenChest(isRenamed: true);
+        _now += 50;
+        Assert.NotNull(_kiln.UiInventory.MarkOf(0));
+        _now += 100;
+        Assert.Null(_kiln.UiInventory.MarkOf(0));
+    }
+
+    [Fact]
+    public void The_bag_and_the_action_bar_need_no_selected_slot()
+    {
+        _kiln.UiInventory.OpenBackpack(Locked);
+        _kiln.UiInventory.Hover(0);
+        Assert.NotNull(_kiln.UiInventory.MarkOf(0));
+        Assert.Equal(LockedId, _kiln.Run(_link.SlotToLock));
+        _kiln.UiInventory.Draw(HudScreen.InGame, Locked);
+        Assert.NotNull(_kiln.UiInventory.MarkOf(0));
+        Assert.Null(_kiln.Run(_link.SlotToLock));
     }
 }
