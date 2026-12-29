@@ -30,7 +30,7 @@ The categories the mod starts with have English names (`Wood`, `Ores`, ...); ren
 |---|---|
 | `kiln/data/kiln-chest-sorter/categories.json` | The categories, in the format of ShroudLink's chestsort. Changes apply within seconds. The first start copies `chestsort_categories.json` when the server has one. |
 | `kiln/data/kiln-chest-sorter/backups/` | The last 20 copies of the categories, made before changes from Kilnwarden or in game. |
-| `kiln/config/kiln-chest-sorter.json` | `language`: the language of the messages to players, one of the game's 15 (`English`, `French`, ...). `downloadItemNames`: `false` keeps the server from downloading the translated item names from `assets.kiln.nexus`; items then have their English names. `messages`: `Popup` (as Kiln's own popups), `Chat` or `Both`. |
+| `kiln/config/kiln-chest-sorter.json` | `language`: the language of the messages to players, one of the game's 15 (`English`, `French`, ...). `downloadItemNames`: `false` keeps the server from downloading the translated item names from `assets.kiln.nexus`; items then have their English names. `messages`: `Popup` (as Kiln's own popups), `Chat` or `Both`. `fullChests`: `false` stops the message about items that found no room in the chests of their category. |
 
 ## Editing the categories in Kilnwarden
 
@@ -56,6 +56,9 @@ something. To keep somebody out, take the right `kiln-chest-sorter.view` from th
 
 With the mod in your own game, F10 opens a window with every item and every category of the server. "Show" makes the chests
 around you glow for 15 seconds, with their name and distance: the ones that hold the item or, when none does, the ones named after its category.
+The tab "Chest names" helps to name chests: type a name to see its categories and the words that say nothing. Below are the
+named chests around you, first those whose name fits no category.
+
 Only chests in a base are shown, not the ones of the world, and only those the game has loaded around you.
 
 Change the key in Kiln's keys page. The time, the glow, the labels and their size, the colour and the distance are in the

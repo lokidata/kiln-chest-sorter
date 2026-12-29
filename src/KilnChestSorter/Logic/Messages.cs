@@ -9,7 +9,7 @@ public sealed record PlayerMessage(string Text, string Popup, bool IsWarning);
 /// <summary>What the mod tells players.</summary>
 public static class Messages
 {
-    private const int MaxNames = 5;
+    private const int MaxNames = 5, MaxOfCategory = 3;
 
     /// <summary>What was put away; null when nothing was.</summary>
     /// <param name="language">The language of the line.</param>
@@ -29,6 +29,19 @@ public static class Messages
     {
         if (itemNames.Count == 0) return null;
         return Compose(Texts.In(Languages.Code(language))["chat.uncategorised"], [.. itemNames.Take(MaxNames)], Math.Max(0, itemNames.Count - MaxNames), isWarning: true);
+    }
+
+    /// <summary>What found no room in the chests of its category; null when everything did.</summary>
+    /// <param name="language">The language of the line.</param>
+    /// <param name="full">The stacks that stayed, with the name of their item.</param>
+    public static PlayerMessage? Full(MessageLanguage language, IEnumerable<(string Category, string Item, int Count)> full)
+    {
+        var entries = full.GroupBy(f => f.Category).Select(category =>
+        {
+            var items = category.GroupBy(f => f.Item).Select(item => $"{item.Sum(f => f.Count)} {item.Key}").ToList();
+            return $"{category.Key} ({Popup.Join(items.Take(MaxOfCategory), Math.Max(0, items.Count - MaxOfCategory))})";
+        }).ToList();
+        return entries.Count == 0 ? null : Compose(Texts.In(Languages.Code(language))["chat.full"], entries, 0, isWarning: true);
     }
 
     /// <summary>A slot could not be locked: Kiln protects no more of them.</summary>

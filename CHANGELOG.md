@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 (2026-12-29)
+
+- A message says which items found no room in the chests of their category. `fullChests` turns it off for the server.
+- The find window (F10) has a third tab, "Chest names": type a name to see its categories and the words that say nothing, and
+  see how the names of the chests around you are understood.
+- A long popup has its list under its title, no longer half in bold.
+- Fixed: while you rename a chest, the frames of locked slots were over the window, and the letter L locked the slot under the
+  mouse.
+- Fixed: changing the tab of the find window could log an error, and from the fifth on it closed the window.
+
 ## 0.8.0 (2026-12-27)
 
 - With the mod in your own game: F10 (can be changed) opens a window that finds the category of an item and what a category

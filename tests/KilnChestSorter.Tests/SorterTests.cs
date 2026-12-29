@@ -14,10 +14,11 @@ public sealed class SorterTests
     private readonly FakeGame _game = new();
     private readonly Sorter _sorter;
     private TimeSpan _now;
+    private bool _tellFull = true;
 
     public SorterTests()
     {
-        _sorter = new Sorter(_game, () => Set, () => MessageLanguage.English, (player, slot) => _game.Locked.Contains((player, slot)));
+        _sorter = new Sorter(_game, () => Set, () => MessageLanguage.English, (player, slot) => _game.Locked.Contains((player, slot)), () => _tellFull);
         _game.Chests[WoodChest] = new() { Name = "WOOD" };
         _game.Chests[Plain] = new() { Items = { [Log] = 1 } };
         _game.Chests[OreChest] = new() { Name = "Ores" };
@@ -88,7 +89,51 @@ public sealed class SorterTests
         UseStation(Ada, Plain, WoodChest);
         Assert.Equal(101, _game.Chests[Plain].Items[Log]);
         Assert.Empty(_game.Bag(Ada));
-        Assert.Equal((Ada, "Sorted: Wood (25), existing stacks (100)"), Assert.Single(_game.Told));
+        Assert.Equal([(Ada, "Sorted: Wood (25), existing stacks (100)"), (Ada, "No room left: Wood (100 item11)")], _game.Told);
+    }
+
+    [Fact]
+    public void R_on_a_full_named_chest_says_so()
+    {
+        _game.Chests[WoodChest].Room = 0;
+        PressR(Ada, WoodChest);
+        Assert.Equal((Ada, "No room left: Wood (125 item11)"), Assert.Single(_game.Told));
+        Assert.Equal(125, _game.Bag(Ada).Single().Count);
+    }
+
+    [Fact]
+    public void Several_full_chests_are_one_message()
+    {
+        _game.Bags[Ada] = [new(1, Log, 100), new(2, Log, 25), new(3, Iron, 7)];
+        _game.Chests[WoodChest].Room = _game.Chests[OreChest].Room = 0;
+        UseStation(Ada, WoodChest, OreChest);
+        Assert.Equal((Ada, "No room left: Wood (125 item11), Ores (7 item12)"), Assert.Single(_game.Told));
+    }
+
+    [Fact]
+    public void Nothing_is_said_when_another_chest_of_the_category_takes_the_rest()
+    {
+        _game.Chests[WoodChest].Room = 25;
+        _game.Chests[104] = new() { Name = "Wood 2" };
+        UseStation(Ada, WoodChest, 104);
+        Assert.Equal((Ada, "Sorted: Wood (125)"), Assert.Single(_game.Told));
+    }
+
+    [Fact]
+    public void An_item_that_stays_for_another_reason_is_not_a_full_chest()
+    {
+        _game.MovesAreRefused = true;
+        PressR(Ada, WoodChest);
+        Assert.Empty(_game.Told);
+    }
+
+    [Fact]
+    public void The_server_can_turn_the_message_about_full_chests_off()
+    {
+        _tellFull = false;
+        _game.Chests[WoodChest].Room = 0;
+        PressR(Ada, WoodChest);
+        Assert.Empty(_game.Told);
     }
 
     [Fact]

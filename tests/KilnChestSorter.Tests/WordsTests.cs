@@ -27,6 +27,13 @@ public sealed class WordsTests
     public void Split_keeps_a_word_whose_accent_is_a_separate_character() =>
         Assert.Equal(["epices"], Words.Split("E\u0301pices"));
 
+    [Fact]
+    public void Written_words_are_those_of_split_as_the_player_wrote_them()
+    {
+        Assert.Equal(["E\u0301pices", "Œufs", "T2"], Words.Written(" E\u0301pices & Œufs/T2 \u0301"));
+        Assert.Equal(["ไม้"], Words.Written("ไม้"));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

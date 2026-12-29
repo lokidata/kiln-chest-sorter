@@ -65,6 +65,8 @@ public sealed class InServerTests : IDisposable
             Assert.Equal(ItemsStatus.Done, (await Items.Give(full, Id(Stone), 1, options: GiveOptions.NoMerge)).Status);
         await Give(bag, Logs, 30);
         await Give(plain, Logs, 1);
+        var game = new KilnGame(t.Log);
+        Assert.Equal(new Moved(0, IsFull: true), await game.Move(bag.Value, game.Bag(bag.Value).Single(), full.Value));   // what players are told
         await Run(t, bag, station: true, full, plain);
         Assert.Equal(0, Count(full, Logs));
         Assert.Equal(31, Count(plain, Logs));

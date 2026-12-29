@@ -47,6 +47,20 @@ public sealed class MessagesTests
     public void Uncategorised_is_nothing_without_items() => Assert.Null(Messages.Uncategorised(MessageLanguage.French, []));
 
     [Fact]
+    public void Full_lists_what_found_no_room_by_category()
+    {
+        var message = Messages.Full(MessageLanguage.French, [("Bois", "bûches", 30), ("Minerais", "fer", 12), ("Bois", "bûches", 15), ("Bois", "planches", 2)])!;
+        Assert.Equal("Plus de place : Bois (45 bûches, 2 planches), Minerais (12 fer)", message.Text);
+        Assert.True(message.IsWarning);
+        Assert.Null(Messages.Full(MessageLanguage.French, []));
+    }
+
+    [Fact]
+    public void Full_names_three_items_of_a_category_at_most() =>
+        Assert.Equal("No room left: Wood (1 a, 1 b, 1 c… (+2))",
+            Messages.Full(MessageLanguage.English, [.. "abcde".Select(c => ("Wood", c.ToString(), 1))])!.Text);
+
+    [Fact]
     public void Only_items_without_a_category_are_a_warning()
     {
         Assert.False(Messages.Sorted(MessageLanguage.English, [("Ores", 1)])!.IsWarning);
@@ -58,11 +72,21 @@ public sealed class MessagesTests
         Assert.Equal("Rangé : Minerais (12), Bois (4)", Messages.Sorted(MessageLanguage.French, [("Minerais", 12), ("Bois", 4)])!.Popup);
 
     [Fact]
-    public void A_popup_breaks_its_lines_between_words()
+    public void A_long_popup_has_its_list_under_its_title()
     {
         var message = Messages.Sorted(MessageLanguage.French, [("Pierres précieuses", 12), ("Argile & Verre", 4), ("Décoration", 100), ("Minerais", 5)])!;
-        Assert.Equal("Rangé : Pierres précieuses (12), Argile & Verre (4),\nDécoration (100), Minerais (5)", message.Popup);
+        Assert.Equal("Rangé :\nPierres précieuses (12), Argile & Verre (4), Décoration\n(100), Minerais (5)", message.Popup);
         Assert.DoesNotContain('\n', message.Text);
+    }
+
+    // Kiln shows the first line in bold and the others small, so an item must not go over both.
+    [Theory]
+    [MemberData(nameof(EveryLanguage))]
+    public void The_title_of_a_long_popup_is_its_words_alone(MessageLanguage language)
+    {
+        var popup = Messages.Full(language, [("Blocs", "Bloc de marbre rouge", 286), ("Blocs", "Bloc de grès standard", 100), ("Blocs", "Bloc de Grès brut", 100)])!.Popup;
+        var title = Texts.In(Languages.Code(language))["chat.full"].Replace("{0}", "").Trim();
+        Assert.Equal([title, "Blocs (286 Bloc de marbre rouge, 100 Bloc de grès standard,", "100 Bloc de Grès brut)"], popup.Split('\n'));
     }
 
     public static TheoryData<MessageLanguage> EveryLanguage => [.. Enum.GetValues<MessageLanguage>()];

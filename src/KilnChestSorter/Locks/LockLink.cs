@@ -12,20 +12,27 @@ internal sealed class LockLink : IDisposable
 {
     private static readonly SlotMark Mark = new(Color.FromRgba(0xf0c35aff));
 
+    private const long BlinkMs = 100;
+
     private readonly Logger _log;
+    private readonly Func<InventoryScreen?> _screen;
+    private readonly Func<long> _now;
     private readonly NetChannel _channel;
     private readonly KeyBinding? _key;
     private readonly Lock _gate = new();
     private volatile HashSet<ulong> _marked = [];
     private IDisposable? _marks;
+    private long _selectedAt;
 
     /// <summary>Runs in <c>OnLoad</c>, on a server and in a player's game.</summary>
     /// <param name="id">The mod's id.</param>
     /// <param name="log">The mod's log.</param>
     /// <param name="toggle">Server, tick thread: a player pressed the key over a slot.</param>
-    public LockLink(string id, Logger log, Action<EntityId, ulong> toggle)
+    /// <param name="screen">Player's game: the bag or chest that is open.</param>
+    /// <param name="now">Player's game: a clock in milliseconds.</param>
+    public LockLink(string id, Logger log, Action<EntityId, ulong> toggle, Func<InventoryScreen?>? screen = null, Func<long>? now = null)
     {
-        _log = log;
+        (_log, _screen, _now) = (log, screen ?? (() => Ui.Inventory.Screen), now ?? (() => Environment.TickCount64));
         _channel = Network.Channel($"{id}:locks", "1", required: false)
             .Register<ToggleLock>((message, context) => toggle(context.Player, message.Slot), NetDirection.ToServer)
             .Register<LockedSlots>((message, _) => Show(message.Slots), NetDirection.ToClient);
@@ -55,12 +62,16 @@ internal sealed class LockLink : IDisposable
     private void OnKey()
     {
         if (!Capabilities.Is(Ui.Inventory.MarkCapability)) return;   // a slot that cannot be marked is not locked
-        if (Ui.Inventory.Screen == null || Ui.Inventory.Hovered is not { } slot || slot.InventoryPage.IsNone) return;
-        var id = SlotOf(slot);
+        if (SlotToLock() is not { } id) return;
         if (!_channel.SendToServer(new ToggleLock(id))) _log.Info($"locks: this server does not take a lock of slot {new SlotId(id)}");
     }
 
-    private void Show(IReadOnlyList<ulong> slots)
+    /// <summary>Player's game: the slot the key takes, the one under the mouse.</summary>
+    internal ulong? SlotToLock() =>
+        _screen() != null && !IsRenaming() && Ui.Inventory.Hovered is { InventoryPage.IsNone: false } slot ? SlotOf(slot) : null;
+
+    /// <summary>Player's game: marks these slots and no others.</summary>
+    internal void Show(IReadOnlyList<ulong> slots)
     {
         lock (_gate)
         {
@@ -72,9 +83,20 @@ internal sealed class LockLink : IDisposable
             }
             else if (_marks == null && Capabilities.Is(Ui.Inventory.MarkCapability))
             {
-                _marks = Ui.Inventory.MarkWhen(slot => _marked.Contains(SlotOf(slot)) ? Mark : null);   // render thread
+                _marks = Ui.Inventory.MarkWhen(slot => _marked.Contains(SlotOf(slot)) && !IsRenaming(BlinkMs) ? Mark : null);   // render thread
             }
         }
+    }
+
+    // The game's window to rename a chest is no screen of its own. What tells it: no slot is selected then, while an open chest
+    // always has one. The key asks at once: it is a letter of the name. Marks wait, as the game selects none for a frame at times.
+    private bool IsRenaming(long wait = 0)
+    {
+        if (_screen()?.Kind != InventoryScreenKind.Chest) return false;
+        var now = _now();
+        if (Ui.Inventory.Selected == null) return now - Volatile.Read(ref _selectedAt) >= wait;
+        Volatile.Write(ref _selectedAt, now);
+        return false;
     }
 
     private static ulong SlotOf(VisibleSlot slot) => slot.InventoryPage.Value | (ulong)slot.SlotIndex << 32;
