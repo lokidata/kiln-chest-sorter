@@ -25,7 +25,7 @@ internal sealed class FindWindow : IDisposable
     private IReadOnlyList<NamedChest> _chests = [];
     private IReadOnlyList<NearbyChest>? _chestsOf;
     private ReadName _read = new([], []);
-    private int _tab;
+    private readonly Tabs _tabs = new();
     private object? _catalogue;
     private Known? _taken;
 
@@ -59,13 +59,14 @@ internal sealed class FindWindow : IDisposable
     private void Draw(UiDraw ui)
     {
         Take();
+        _tabs.NextFrame();
         var texts = Texts.In(Game.Language);
         var k = _kit.Begin(ui);
         var (book, info) = k.Split(k.ContentArea);
-        var found = _tab == ItemsTab ? _view.Find(_query) : [];
+        var found = _tabs.Shown == ItemsTab ? _view.Find(_query) : [];
         Book(ui, k, book, texts, found);
-        if (_tab == ItemsTab) Item(ui, k, info, texts, At(found, _items.Selected));
-        else if (_tab == CategoriesTab) Category(ui, k, info, texts, At(_view.CategoryNames, _categories.Selected));
+        if (_tabs.Shown == ItemsTab) Item(ui, k, info, texts, At(found, _items.Selected));
+        else if (_tabs.Shown == CategoriesTab) Category(ui, k, info, texts, At(_view.CategoryNames, _categories.Selected));
         else Name(ui, k, info, texts, At(_chests, _named.Selected));
     }
 
@@ -99,13 +100,13 @@ internal sealed class FindWindow : IDisposable
         if (!ui.BeginGamePanel("##find.book", UiPanelStyle.Book, book.Width / k.Scale, book.Height / k.Scale)) return;
         try
         {
-            var count = _tab switch { ItemsTab => found.Count, CategoriesTab => _view.CategoryNames.Count, _ => _chests.Count };
+            var count = _tabs.Shown switch { ItemsTab => found.Count, CategoriesTab => _view.CategoryNames.Count, _ => _chests.Count };
             string[] tabs = [texts["find.items"], texts["page.categories"], texts["find.names"]];
-            k.BookHead(book, tabs[_tab], Number(count));
+            k.BookHead(book, tabs[_tabs.Shown], Number(count));
             var (search, list, foot) = k.BookLayout(book);
             ui.PlaceNextWidget(search.X, search.Y, search.X + search.Width, search.Y + k.U(47));
-            if (ui.TabStrip("##find.tabs", tabs, ref _tab) && _tab == NamesTab) _lookAround();
-            if (_tab == ItemsTab)
+            if (ui.TabStrip("##find.tabs", tabs, ref _tabs.Picked) && _tabs.Picked == NamesTab) _lookAround();
+            if (_tabs.Shown == ItemsTab)
             {
                 ui.PlaceNextWidget(search.X, list.Y, search.X + search.Width, list.Y + search.Height);
                 if (ui.SearchField("##find.search", ref _query, texts["page.search"]))
@@ -115,14 +116,14 @@ internal sealed class FindWindow : IDisposable
                 }
                 list = Below(k, list, search);
             }
-            if (_tab == NamesTab)
+            if (_tabs.Shown == NamesTab)
             {
                 ui.PlaceNextWidget(search.X, list.Y, search.X + search.Width, list.Y + search.Height);
                 if (ui.SearchField("##find.name", ref _name, texts["find.try"])) (_named.Selected, _read) = (-1, Read());
                 list = Below(k, list, search);
             }
-            var rows = _tab switch { ItemsTab => _items, CategoriesTab => _categories, _ => _named };
-            Rows(ui, k, list, "find.list", rows, count, texts[_tab == NamesTab ? "find.none_named" : "page.empty"], i => _tab switch
+            var rows = _tabs.Shown switch { ItemsTab => _items, CategoriesTab => _categories, _ => _named };
+            Rows(ui, k, list, "find.list", rows, count, texts[_tabs.Shown == NamesTab ? "find.none_named" : "page.empty"], i => _tabs.Shown switch
             {
                 ItemsTab => new UiRowContent { Title = found[i].Label, Trailing = Of(found[i], texts), Icon = Ui.ItemImage(new ItemId(found[i].Id)) },
                 NamesTab => Row(_chests[i], texts),
@@ -222,7 +223,7 @@ internal sealed class FindWindow : IDisposable
             }
             var (x0, x1) = Sides(k, info);
             var y = k.InspectorTop(info, CategoryIcon, "", texts["page.title"]);
-            k.Paragraph(x0, y, x1 - x0, _set == null ? NoCategories(texts) : texts[_tab == NamesTab ? "find.names_hint" : "page.description"], GameTextStyle.UiBody, 24, UiToken.Sub, 4, 1.36f);
+            k.Paragraph(x0, y, x1 - x0, _set == null ? NoCategories(texts) : texts[_tabs.Shown == NamesTab ? "find.names_hint" : "page.description"], GameTextStyle.UiBody, 24, UiToken.Sub, 4, 1.36f);
         }
         finally
         {
