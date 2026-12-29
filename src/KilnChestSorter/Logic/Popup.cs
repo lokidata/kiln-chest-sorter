@@ -3,7 +3,8 @@ using System.Text;
 
 namespace KilnChestSorter.Logic;
 
-/// <summary>Lays out the text of a popup: Kiln shows four lines of 512 bytes in all, and breaks none itself.</summary>
+/// <summary>Lays out the text of a popup: Kiln shows four lines of 512 bytes in all, and breaks none itself. The first
+/// is its title, in bold: a list that does not fit there goes under it.</summary>
 public static class Popup
 {
     private const int MaxLines = 4, MaxBytes = 512;
@@ -17,7 +18,9 @@ public static class Popup
     {
         for (var shown = entries.Count; ; shown--)
         {
-            var lines = Wrap(template.Replace("{0}", Join(entries.Take(shown), left + entries.Count - shown)));
+            var list = Join(entries.Take(shown), left + entries.Count - shown);
+            var lines = Wrap(template.Replace("{0}", list));
+            if (lines.Count > 1 && template.EndsWith("{0}", StringComparison.Ordinal) && template[..^3].Trim() is { Length: > 0 } title) lines = [title, .. Wrap(list)];
             if (Fits(lines)) return string.Join('\n', lines);
             if (shown > 1) continue;
             while (!Fits(lines)) lines.RemoveAt(lines.Count - 1);   // one name fills the popup

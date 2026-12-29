@@ -10,7 +10,6 @@ namespace KilnChestSorter.Find;
 internal sealed class FindWindow : IDisposable
 {
     private const int ItemsTab = 0, CategoriesTab = 1, NamesTab = 2;
-    private const string ChestIcon = "icons.crafting.production";
     private const string CategoryIcon = "icons.crafting.resources";
 
     private readonly Action<FindWish> _show;
@@ -186,7 +185,9 @@ internal sealed class FindWindow : IDisposable
         Inspector(ui, k, info, texts, _set != null && name.Length > 0, () =>
         {
             var (x0, x1) = Sides(k, info);
-            var y = k.InspectorTop(info, ChestIcon, texts["find.chest"], name);
+            var y = read.Categories.Select(Picture).FirstOrDefault(p => p != null) is { } picture
+                ? k.InspectorTop(info, picture, texts["find.chest"], name)
+                : k.InspectorTop(info, CategoryIcon, texts["find.chest"], name);
             if (read.IsUnknown) y = k.Pair(x0, x1, y, texts["game.category"], texts["page.none"]);
             foreach (var category in read.Categories) y = k.Pair(x0, x1, y, texts["game.category"], category);
             if (read.Ignored.Count > 0) k.Pair(x0, x1, y, texts["find.ignored"], string.Join(", ", read.Ignored));
