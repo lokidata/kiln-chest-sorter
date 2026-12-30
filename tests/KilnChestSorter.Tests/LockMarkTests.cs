@@ -14,12 +14,13 @@ public sealed class LockMarkTests : IDisposable
     private readonly KilnHarness _kiln = new(new KilnHarnessOptions { Side = HarnessSide.JoinedClient });
     private readonly LockLink _link;
     private long _now = 10_000;
+    private HudScreen _hud = HudScreen.Backpack;
 
     public LockMarkTests()
     {
         _kiln.Load<ChestSorterMod>();
         _kiln.Step(5);
-        _link = _kiln.Run(() => new LockLink("test", null!, (_, _) => { }, () => _kiln.UiInventory.Screen, () => _now));
+        _link = _kiln.Run(() => new LockLink("test", null!, (_, _) => { }, () => _kiln.UiInventory.Screen, () => _now, () => _hud));
         _kiln.Run(() => _link.Show([LockedId]));
     }
 
@@ -77,8 +78,25 @@ public sealed class LockMarkTests : IDisposable
         _kiln.UiInventory.Hover(0);
         Assert.NotNull(_kiln.UiInventory.MarkOf(0));
         Assert.Equal(LockedId, _kiln.Run(_link.SlotToLock));
-        _kiln.UiInventory.Draw(HudScreen.InGame, Locked);
+        _hud = HudScreen.InGame;
+        _kiln.UiInventory.Draw(_hud, Locked);
         Assert.NotNull(_kiln.UiInventory.MarkOf(0));
+        Assert.Null(_kiln.Run(_link.SlotToLock));
+    }
+
+    // Seen in the game (0.2.0-dev.33.44): a station's window to choose what it makes is no screen of its own, the bag is drawn
+    // behind it, and a slot stays selected, so nothing sure tells that it is open. The key does nothing at a station.
+    [Theory]
+    [InlineData(HudScreen.FactoryCrafting)]
+    [InlineData(HudScreen.StationBasedCrafting)]
+    [InlineData(HudScreen.NpcCrafting)]
+    public void A_station_has_no_marks(HudScreen station)
+    {
+        _hud = station;
+        _kiln.UiInventory.Draw(station, Locked, Free);
+        _kiln.UiInventory.Select(1);
+        _kiln.UiInventory.Hover(0);
+        Assert.Null(_kiln.UiInventory.MarkOf(0));
         Assert.Null(_kiln.Run(_link.SlotToLock));
     }
 }
