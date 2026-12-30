@@ -17,6 +17,7 @@ internal sealed class LockLink : IDisposable
     private readonly Logger _log;
     private readonly Func<InventoryScreen?> _screen;
     private readonly Func<long> _now;
+    private readonly Func<HudScreen> _hud;
     private readonly NetChannel _channel;
     private readonly KeyBinding? _key;
     private readonly Lock _gate = new();
@@ -30,9 +31,12 @@ internal sealed class LockLink : IDisposable
     /// <param name="toggle">Server, tick thread: a player pressed the key over a slot.</param>
     /// <param name="screen">Player's game: the bag or chest that is open.</param>
     /// <param name="now">Player's game: a clock in milliseconds.</param>
-    public LockLink(string id, Logger log, Action<EntityId, ulong> toggle, Func<InventoryScreen?>? screen = null, Func<long>? now = null)
+    /// <param name="hud">Player's game: the game's screen.</param>
+    public LockLink(string id, Logger log, Action<EntityId, ulong> toggle, Func<InventoryScreen?>? screen = null, Func<long>? now = null,
+        Func<HudScreen>? hud = null)
     {
         (_log, _screen, _now) = (log, screen ?? (() => Ui.Inventory.Screen), now ?? (() => Environment.TickCount64));
+        _hud = hud ?? (() => Ui.Screens.Current.Hud);
         _channel = Network.Channel($"{id}:locks", "1", required: false)
             .Register<ToggleLock>((message, context) => toggle(context.Player, message.Slot), NetDirection.ToServer)
             .Register<LockedSlots>((message, _) => Show(message.Slots), NetDirection.ToClient);
@@ -83,10 +87,14 @@ internal sealed class LockLink : IDisposable
             }
             else if (_marks == null && Capabilities.Is(Ui.Inventory.MarkCapability))
             {
-                _marks = Ui.Inventory.MarkWhen(slot => _marked.Contains(SlotOf(slot)) && !IsRenaming(BlinkMs) ? Mark : null);   // render thread
+                _marks = Ui.Inventory.MarkWhen(slot => _marked.Contains(SlotOf(slot)) && ShowsMarks() ? Mark : null);   // render thread
             }
         }
     }
+
+    // The action bar has marks, and the bag and chests, where the key works. A station has none: its window to choose what it
+    // makes is drawn over the bag, and nothing sure tells that it is open.
+    private bool ShowsMarks() => _hud() == HudScreen.InGame || _screen() != null && !IsRenaming(BlinkMs);
 
     // The game's window to rename a chest is no screen of its own. What tells it: no slot is selected then, while an open chest
     // always has one. The key asks at once: it is a letter of the name. Marks wait, as the game selects none for a frame at times.

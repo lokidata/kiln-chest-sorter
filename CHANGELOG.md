@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1 (2026-12-30)
+
+- Fixed: at a workshop, the frames of locked slots were over the window to choose what it makes. Workshops no longer show these
+  frames; the slots stay locked.
+
 ## 0.9.0 (2026-12-29)
 
 - A message says which items found no room in the chests of their category. `fullChests` turns it off for the server.
