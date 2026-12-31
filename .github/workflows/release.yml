@@ -1,7 +1,7 @@
 name: Release
 
 # Makes the GitHub release of the version in the project file: the .kiln, the zip the launcher's update check looks for,
-# and their SHA-256. Actions > Release > Run workflow creates the tag too; pushing a v1.2.3 tag does the same.
+# and their SHA-256. Then sends it to kiln.nexus. Actions > Release > Run workflow creates the tag too; pushing a v1.2.3 tag does the same.
 on:
   workflow_dispatch:
   push:
@@ -21,6 +21,8 @@ jobs:
     needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     permissions:
       contents: write # create the release
       id-token: write # sign where the files were built
@@ -57,3 +59,16 @@ jobs:
           pre=(); case "$TAG" in *-*) pre=(--prerelease);; esac
           gh release create "$TAG" --repo "$REPO" --target "$SHA" --title "$TAG" --notes-file dist/notes.md "${pre[@]}" \
             dist/*.kiln dist/*.zip dist/SHA256SUMS dist/kiln-release.json
+
+  # After the release and apart from it: a failure here leaves the release as it is, and this job alone can be run again.
+  kiln-nexus:
+    name: kiln.nexus
+    needs: release
+    if: ${{ !contains(needs.release.outputs.tag, '-') }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/kiln-nexus.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+    secrets:
+      KILN_NEXUS_TOKEN: ${{ secrets.KILN_NEXUS_TOKEN }}

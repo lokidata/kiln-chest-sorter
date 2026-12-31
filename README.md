@@ -102,7 +102,8 @@ and nobody plays, it copies the server, installs that Kiln and the released mod,
 pass, the new Kiln stays and the world is put back as it was. When not, the whole server is put back and an issue is opened.
 
 To release: set `Version` in the project file, write its notes in `CHANGELOG.md`, then run the workflow **Release** on `main`. It
-tests, tags and publishes.
+tests, tags and publishes, here and on [kiln.nexus](https://kiln.nexus/mods/chest-sort). The workflow **kiln.nexus** sends a release
+again that did not get there; it needs a token of that site in the secret `KILN_NEXUS_TOKEN`.
 
 ## Licence
 
