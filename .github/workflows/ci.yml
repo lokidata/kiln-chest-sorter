@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - run: node --test tests/compat/*.test.mjs
+      - run: node --test tests/compat/*.test.mjs tests/nexus/*.test.mjs
       - run: python3 -m unittest discover -s tests/night
       - run: dotnet test tests/KilnChestSorter.Tests -c Release
       - run: dotnet build src/KilnChestSorter -c Release -t:KilnPack
