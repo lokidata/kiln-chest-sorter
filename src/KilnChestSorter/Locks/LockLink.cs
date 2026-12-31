@@ -1,6 +1,5 @@
 using Kiln;
 using KilnChestSorter.Logic;
-using Texts = KilnChestSorter.Logic.Texts;
 
 namespace KilnChestSorter.Locks;
 
@@ -19,7 +18,7 @@ internal sealed class LockLink : IDisposable
     private readonly Func<long> _now;
     private readonly Func<HudScreen> _hud;
     private readonly NetChannel _channel;
-    private readonly KeyBinding? _key;
+    private readonly OwnKey? _key;
     private readonly Lock _gate = new();
     private volatile HashSet<ulong> _marked = [];
     private IDisposable? _marks;
@@ -42,9 +41,13 @@ internal sealed class LockLink : IDisposable
             .Register<LockedSlots>((message, _) => Show(message.Slots), NetDirection.ToClient);
         if (Mods.Side != ModSide.Client) return;
         Network.Disconnected += OnDisconnected;
-        _key = KeyBindings.Register($"{id}.lock-slot", "L", OnKey, Texts.In(Game.Language)["lock.key"]);
-        _key.OnGameScreens = true;
-        _key.Consume = false;   // the game's own text fields do not say that somebody types
+        _key = new OwnKey("lock.key", name =>
+        {
+            var key = KeyBindings.Register($"{id}.lock-slot", "L", OnKey, name);
+            key.OnGameScreens = true;
+            key.Consume = false;   // the game's own text fields do not say that somebody types
+            return key;
+        });
     }
 
     /// <summary>Server: true when the player's game has this mod.</summary>

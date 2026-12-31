@@ -39,10 +39,12 @@ internal sealed class FindWindow : IDisposable
     public FindWindow(Action<FindWish> show, Action lookAround)
     {
         (_show, _lookAround) = (show, lookAround);
-        _screen = Ui.Screen(Texts.In(Game.Language)["page.title"], Draw, new UiScreenOptions { Width = 1280, Height = 800, PlacementId = "find", ClassicLook = false });
+        _screen = Ui.Screen(new UiText(Texts.Every("page.title")), Draw, new UiScreenOptions { Width = 1280, Height = 800, PlacementId = "find", ClassicLook = false });
     }
 
     public bool IsOpen => _screen.IsOpen;
+
+    internal UiText Title => _screen.Title;
 
     public void Toggle() => _screen.Toggle();
 
