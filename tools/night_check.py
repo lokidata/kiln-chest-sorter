@@ -108,11 +108,11 @@ class Web:
         self.key_file, self.fetch = key_file, fetch or self._fetch
 
     @staticmethod
-    def _fetch(url, token=None, data=None):
+    def _fetch(url, token=None, data=None, method=None):
         headers = {"User-Agent": MOD, "Accept": "application/json" if "api." in url else "*/*"}
         if token: headers["Authorization"] = f"Bearer {token}"
         body = json.dumps(data).encode() if data else None
-        with urllib.request.urlopen(urllib.request.Request(url, body, headers), timeout=60) as answer: return answer.read()
+        with urllib.request.urlopen(urllib.request.Request(url, body, headers, method=method), timeout=60) as answer: return answer.read()
 
     def newest_kiln(self): return json.loads(self.fetch(NEWEST_KILN))["version"]
 
@@ -131,8 +131,11 @@ class Web:
         key = self.key_file.read_text().strip()
         known = json.loads(self.fetch(f"{REPO}/issues?state=all&per_page=100", key))
         same = next((i for i in known if i["title"] == title), None)
-        if same: self.fetch(f"{REPO}/issues/{same['number']}/comments", key, {"body": body})
-        else: self.fetch(f"{REPO}/issues", key, {"title": title, "body": body})
+        if not same:
+            self.fetch(f"{REPO}/issues", key, {"title": title, "body": body})
+            return
+        self.fetch(f"{REPO}/issues/{same['number']}/comments", key, {"body": body})
+        if same["state"] == "closed": self.fetch(f"{REPO}/issues/{same['number']}", key, {"state": "open"}, "PATCH")
 
 
 class Server:
