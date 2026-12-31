@@ -106,7 +106,8 @@ tests, tags and publishes, here and on [kiln.nexus](https://kiln.nexus/mods/ches
 again that did not get there; it needs a token of that site in the secret `KILN_NEXUS_TOKEN`.
 
 `-p:EnglishOnly=true` builds the edition for Nexus Mods, in English only and without the download of item names. Every run of **CI**
-keeps it as `kiln-chest-sorter-english`.
+keeps it as `kiln-chest-sorter-english`, and **Release** sends it to [its page](https://www.nexusmods.com/enshrouded/mods/608) with an
+API key of that site in the secret `NEXUSMODS_API_KEY`. The workflow **Nexus Mods**, run by hand, only checks the key.
 
 ## Licence
 
