@@ -1,0 +1,61 @@
+name: Nexus Mods
+
+# Puts the English edition of a release on https://www.nexusmods.com/enshrouded/mods/608. Only the release workflow sends; by hand,
+# it looks at the page and checks the key, and changes nothing. If the sending failed, run that job of the release again.
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      NEXUSMODS_API_KEY:
+        required: false # the script says what to do without it
+
+permissions: {}
+
+concurrency:
+  group: nexus-mods
+
+jobs:
+  send:
+    name: ${{ github.workflow == 'Nexus Mods' && 'check' || 'send' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      # The name of the workflow that was started: in a release it is "Release".
+      CHECK_ONLY: ${{ github.workflow == 'Nexus Mods' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The files that were tested in this run, not a second build.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ env.CHECK_ONLY != 'true' }}
+        with:
+          name: kiln-chest-sorter-english
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ env.CHECK_ONLY != 'true' }}
+        with:
+          name: kiln-chest-sorter
+          path: dist
+      - name: Look at the page
+        id: page
+        env:
+          NEXUSMODS_API_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+        run: |
+          if [ "$CHECK_ONLY" = true ]; then node tools/nexus-mods.mjs; else node tools/nexus-mods.mjs dist; fi
+      - uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
+        if: ${{ steps.page.outputs.file_id }}
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          mod_id: ${{ steps.page.outputs.mod_id }}
+          file_id: ${{ steps.page.outputs.file_id }}
+          filename: ${{ steps.page.outputs.filename }}
+          version: ${{ steps.page.outputs.version }}
+          display_name: ${{ steps.page.outputs.display_name }}
+          description: ${{ steps.page.outputs.description }}
+          changelog: ${{ steps.page.outputs.changelog }}
+          update_mod_version: true
+          archive_existing_version: true
+          allow_mod_manager_download: false # Kiln's launcher does not take these links

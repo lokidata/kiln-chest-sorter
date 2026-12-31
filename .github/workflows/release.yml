@@ -1,7 +1,7 @@
 name: Release
 
 # Makes the GitHub release of the version in the project file: the .kiln, the zip the launcher's update check looks for,
-# and their SHA-256. Then sends it to kiln.nexus. Actions > Release > Run workflow creates the tag too; pushing a v1.2.3 tag does the same.
+# and their SHA-256. Then sends it to kiln.nexus and Nexus Mods. Actions > Release > Run workflow creates the tag too; pushing a v1.2.3 tag does the same.
 on:
   workflow_dispatch:
   push:
@@ -72,3 +72,14 @@ jobs:
       tag: ${{ needs.release.outputs.tag }}
     secrets:
       KILN_NEXUS_TOKEN: ${{ secrets.KILN_NEXUS_TOKEN }}
+
+  # The same for the English edition, which only Nexus Mods has.
+  nexus-mods:
+    name: Nexus Mods
+    needs: release
+    if: ${{ !contains(needs.release.outputs.tag, '-') }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/nexus-mods.yml
+    secrets:
+      NEXUSMODS_API_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
