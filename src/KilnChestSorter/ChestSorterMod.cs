@@ -33,7 +33,7 @@ public sealed class ChestSorterMod : Mod
     private CategoryStore? _store;
     private Sorter? _sorter;
     private HttpClient? _http;
-    private IDisposable? _panel;
+    private InLanguage? _panel, _page;   // their titles are the same for everyone
     private Action? _panelChanged;
     private CategoryWindow? _window;
     private TimeSpan _refreshed, _followed;
@@ -105,14 +105,20 @@ public sealed class ChestSorterMod : Mod
         });
         Context.Tick.Post += OnPost;
         if (Mods.IsLoaded("kilnwarden")) StartPanel(names);
-        _window = CategoryMenu.Start(_store, names, ChatLanguage(), () => _panelChanged?.Invoke(), text => Log.Info(text));
+        _window = CategoryMenu.Start(_store, names, ChatLanguage, out _page, () => _panelChanged?.Invoke(), text => Log.Info(text));
         if (_window == null) Log.Info("no page in Kiln menu > Server: this Kiln has no server windows here");
+        _config.Changed += _ =>
+        {
+            _panel?.Refresh();
+            _page?.Refresh();
+        };
         Log.Info($"active, messages in {_config.Value.Language}");
     }
 
     // A method of its own: the types of the panel are only loaded when it runs.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private void StartPanel(ItemNames names) => _panel = CategoryPanel.Start(Context.Info.Id, _store!, names, ChatLanguage, out _panelChanged);
+    private void StartPanel(ItemNames names) =>
+        _panel = new InLanguage(ChatLanguage, language => CategoryPanel.Start(Context.Info.Id, _store!, names, language, out _panelChanged));
 
     private string ChatLanguage() => Languages.Code(_config.Value.Language);
 

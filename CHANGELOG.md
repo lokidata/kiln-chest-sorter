@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.2 (2026-12-31)
+
+- Fixed: with the game in another language than the computer, the title of the find window (F10) and the names of the mod's keys
+  could stay in the language of the computer.
+- Fixed: after a change of the server's `language`, the titles of the pages in Kilnwarden and in Kiln menu > Server kept the old
+  language until a restart.
+
 ## 0.9.1 (2026-12-30)
 
 - Fixed: at a workshop, the frames of locked slots were over the window to choose what it makes. Workshops no longer show these

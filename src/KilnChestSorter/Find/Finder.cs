@@ -12,7 +12,7 @@ internal sealed class Finder : IDisposable
     private readonly Logger _log;
     private readonly ModConfig<FindSettings> _settings;
     private readonly ChestLights _lights;
-    private readonly KeyBinding _key;
+    private readonly OwnKey _key;
     private readonly FindWindow _window;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Func<uint, bool> _askCategories;
@@ -31,7 +31,7 @@ internal sealed class Finder : IDisposable
         _settings = Config.Register<FindSettings>(ConfigKind.Client, "find");
         _lights = new ChestLights(new ChestSigns(() => _settings.Value));
         _window = new FindWindow(wish => Client.Post(() => Ask(wish)), () => Client.Post(() => _askChests()));
-        _key = KeyBindings.Register($"{id}.find", "F10", () => Client.Post(Toggle), Texts.In(Game.Language)["find.key"]);
+        _key = new OwnKey("find.key", name => KeyBindings.Register($"{id}.find", "F10", () => Client.Post(Toggle), name));
         Client.Tick += OnTick;
         Network.Disconnected += OnDisconnected;
     }
