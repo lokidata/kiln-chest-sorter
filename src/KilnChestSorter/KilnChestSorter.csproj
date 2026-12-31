@@ -9,6 +9,8 @@
     <PackageProjectUrl>https://github.com/lokidata/kiln-chest-sorter</PackageProjectUrl>
     <KilnUpdatesRepository>lokidata/kiln-chest-sorter</KilnUpdatesRepository>
     <KilnUpdatesAsset>kiln-chest-sorter-{version}.zip</KilnUpdatesAsset>
+    <!-- No release has this file, and kiln-release.json names the other: Kiln never offers that one to who has the English edition. -->
+    <KilnUpdatesAsset Condition="'$(EnglishOnly)' == 'true'">kiln-chest-sorter-english-{version}.zip</KilnUpdatesAsset>
     <!-- In a player's game the mod draws their popups where they want them and locks bag slots. Nobody has to install it. -->
     <KilnSide>both</KilnSide>
     <KilnClients>none</KilnClients>
@@ -17,7 +19,8 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Defaults/categories.json" LogicalName="categories.json" />
-    <EmbeddedResource Include="Texts/*.json" LogicalName="texts/%(Filename).json" WithCulture="false" />
+    <EmbeddedResource Include="Texts/*.json" Condition="'$(EnglishOnly)' != 'true'" LogicalName="texts/%(Filename).json" WithCulture="false" />
+    <EmbeddedResource Include="Texts/en-us.json" Condition="'$(EnglishOnly)' == 'true'" LogicalName="texts/en-us.json" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../../LICENSE;../../THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

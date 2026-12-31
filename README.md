@@ -105,6 +105,9 @@ To release: set `Version` in the project file, write its notes in `CHANGELOG.md`
 tests, tags and publishes, here and on [kiln.nexus](https://kiln.nexus/mods/chest-sort). The workflow **kiln.nexus** sends a release
 again that did not get there; it needs a token of that site in the secret `KILN_NEXUS_TOKEN`.
 
+`-p:EnglishOnly=true` builds the edition for Nexus Mods, in English only and without the download of item names. Every run of **CI**
+keeps it as `kiln-chest-sorter-english`.
+
 ## Licence
 
 MIT. The category format and default categories come from chestsort by bjck, see THIRD-PARTY-NOTICES.md.

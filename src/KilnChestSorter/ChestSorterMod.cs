@@ -16,7 +16,9 @@ public sealed class ChestSorterMod : Mod
 {
     private const string FileName = "categories.json";
     private const string ChestsortFile = "chestsort_categories.json";
+#if !ENGLISH_ONLY
     private const string NamesService = "https://assets.kiln.nexus/v1/names/latest/";
+#endif
     private static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(2), FollowBagsEvery = TimeSpan.FromSeconds(1);
 
     // What sorting needs. Not in the manifest: Kiln would not load the mod in a player's game, which draws popups only.
@@ -32,7 +34,9 @@ public sealed class ChestSorterMod : Mod
     private SlotLocks? _locks;
     private CategoryStore? _store;
     private Sorter? _sorter;
+#if !ENGLISH_ONLY
     private HttpClient? _http;
+#endif
     private InLanguage? _panel, _page;   // their titles are the same for everyone
     private Action? _panelChanged;
     private CategoryWindow? _window;
@@ -55,7 +59,9 @@ public sealed class ChestSorterMod : Mod
         _sorter?.Stop();
         _locks?.Stop();
         _link?.Dispose();
+#if !ENGLISH_ONLY
         _http?.Dispose();
+#endif
         _finder?.Dispose();
         _findLink?.Dispose();
         _popups?.Dispose();
@@ -86,9 +92,7 @@ public sealed class ChestSorterMod : Mod
         _store = new CategoryStore(Path.Combine(Context.DataDirectory, FileName), ServerFile(ChestsortFile), Defaults.Categories, KnownItems,
             text => Log.Info(text), text => Log.Error(text));
         _store.Start();
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8 << 20 };
-        var names = new ItemNames(Path.Combine(Context.DataDirectory, "names"), language => _http.GetStringAsync($"{NamesService}{language}.json"),
-            () => _config.Value.DownloadItemNames, text => Log.Info(text));
+        var names = TranslatedNames();
         _ = names.Load(ChatLanguage());   // there before the first message
         var game = new KilnGame(Log, item => names.Name(ChatLanguage(), item), () => _config.Value, _popups!.Show, _popups!.SecondsOf);
         _locks = new SlotLocks(new KilnLockGame(Log, _link!.Send, player => game.Tell(player, Messages.LockRefused(_config.Value.Language))));
@@ -119,6 +123,17 @@ public sealed class ChestSorterMod : Mod
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void StartPanel(ItemNames names) =>
         _panel = new InLanguage(ChatLanguage, language => CategoryPanel.Start(Context.Info.Id, _store!, names, language, out _panelChanged));
+
+#if ENGLISH_ONLY
+    private ItemNames TranslatedNames() => new("", _ => Task.FromResult(""), () => false, text => Log.Info(text));
+#else
+    private ItemNames TranslatedNames()
+    {
+        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8 << 20 };
+        return new ItemNames(Path.Combine(Context.DataDirectory, "names"), language => _http.GetStringAsync($"{NamesService}{language}.json"),
+            () => _config.Value.DownloadItemNames, text => Log.Info(text));
+    }
+#endif
 
     private string ChatLanguage() => Languages.Code(_config.Value.Language);
 
