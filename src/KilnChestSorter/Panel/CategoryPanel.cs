@@ -61,13 +61,13 @@ public sealed class CategoryPanel : IDisposable
 
     /// <summary>Adds the page now or when the panel starts, and again after each start of it.</summary>
     /// <returns>Removes the page.</returns>
-    public static IDisposable Start(string modId, CategoryStore store, ItemNames names, Func<string> language, out Action changed)
+    public static IDisposable Start(string modId, CategoryStore store, ItemNames names, string language, out Action changed)
     {
         CategoryPanel? page = null;
         var wait = WebPanel.WhenAvailable(panel =>
         {
             page?.Dispose();
-            page = new CategoryPanel(panel, modId, store, names, language());
+            page = new CategoryPanel(panel, modId, store, names, language);
         });
         changed = () => page?.Tell();
         return new Leave(() =>
