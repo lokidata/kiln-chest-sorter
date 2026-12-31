@@ -72,6 +72,7 @@ const languageName = (code) => {
   }
 };
 languages.append(...Object.keys(TEXTS).map((l) => el("option", { value: l, textContent: languageName(l) })));
+languages.hidden = languages.length < 2;   // the English edition
 
 // ---- the server ----
 async function speak(code) {

@@ -26,10 +26,14 @@ public static class Languages
     /// <summary>The language of a missing text or name.</summary>
     public const string English = "en-us";
 
-    /// <summary>Every language of the game, in the order of <see cref="MessageLanguage"/>.</summary>
+    /// <summary>Every language of the game, in the order of <see cref="MessageLanguage"/>. The English edition has no other.</summary>
     public static IReadOnlyList<string> All { get; } =
+#if ENGLISH_ONLY
+        [English];
+#else
         [English, "fr-fr", "de-de", "es-es", "it-it", "ja-jp", "ko-kr", "pl-pl", "pt-br", "ru-ru", "th-th", "tr-tr", "uk-ua", "zh-cn", "zh-tw"];
+#endif
 
-    /// <summary>The code of a setting.</summary>
-    public static string Code(MessageLanguage language) => All[(int)language];
+    /// <summary>The code of a setting; English for a language this edition does not have.</summary>
+    public static string Code(MessageLanguage language) => All.ElementAtOrDefault((int)language) ?? English;
 }

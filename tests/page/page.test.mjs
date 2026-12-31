@@ -50,7 +50,7 @@ let browser;
 before(async () => { browser = await chromium.launch(); });
 after(() => browser.close());
 
-async function open(options = {}, locale = "fr-FR", viewport = { width: 1000, height: 900 }) {
+async function open({ only, ...options } = {}, locale = "fr-FR", viewport = { width: 1000, height: 900 }) {
   const context = await browser.newContext({ locale, viewport });
   const page = await context.newPage();
   page.setDefaultTimeout(4000);
@@ -59,7 +59,7 @@ async function open(options = {}, locale = "fr-FR", viewport = { width: 1000, he
   page.on("console", (m) => { if (m.type() === "error") page.problems.push(m.text()); });
   const html = `<!doctype html><html><head><meta charset="utf-8"><style nonce="n">:root{color-scheme:dark light;font:14px/1.45 system-ui,sans-serif}body{margin:0;padding:12px;background:#15181c;color:#e6edf3}${read("Panel/page.css")}</style>
 <script nonce="n">(${server})(${JSON.stringify({ canEdit: true, ...options })})</script>
-<script type="module" nonce="n">const TEXTS = ${JSON.stringify(texts)};\n${read("Panel/page.js")}</script></head><body></body></html>`;
+<script type="module" nonce="n">const TEXTS = ${JSON.stringify(only ? { [only]: texts[only] } : texts)};\n${read("Panel/page.js")}</script></head><body></body></html>`;
   await page.route("**/*", (route) => route.request().url() === "http://panel.test/" ? route.fulfill({
     contentType: "text/html",
     headers: { "content-security-policy": "sandbox allow-scripts; default-src 'none'; script-src 'nonce-n'; style-src 'nonce-n'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'" },
@@ -226,3 +226,11 @@ check("a phone has no sideways scrolling", {}, async (page) => {
   await row(page, "Pioche").waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }, "fr-FR", { width: 360, height: 740 });
+
+test("the English edition has no choice of a language", async () => {
+  const page = await open({ only: "en-us" });
+  await page.waitForSelector(".columns:not([hidden])");
+  assert.equal(await page.locator("#language").isVisible(), false);
+  assert.equal(await page.locator("html").getAttribute("lang"), "en-us");
+  assert.deepEqual(page.problems, []);
+});

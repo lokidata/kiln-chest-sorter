@@ -31,6 +31,10 @@ jobs:
       - run: python3 -m unittest discover -s tests/night
       - run: dotnet test tests/KilnChestSorter.Tests -c Release
       - run: dotnet build src/KilnChestSorter -c Release -t:KilnPack
+      # The edition for Nexus Mods, whose rules allow no mod that downloads something: English only, no item names from the internet.
+      - run: dotnet build src/KilnChestSorter -c Release -t:KilnPack -p:EnglishOnly=true
+      - run: node --test tests/english/*.test.mjs
+      - run: dotnet test tests/KilnChestSorter.Tests -c Release -p:EnglishOnly=true --filter "FullyQualifiedName~EnglishEdition"
       # Everything a release holds, made and checked at every commit; the release workflow only publishes it.
       - name: Put the release together
         run: |
@@ -53,6 +57,17 @@ jobs:
           path: dist
           if-no-files-found: error
           retention-days: 14
+      - name: Name the English edition
+        run: |
+          mkdir english
+          cp src/KilnChestSorter/bin/english/Release/*.zip "english/kiln-chest-sorter-english-$(cat dist/version.txt).zip"
+          sha256sum english/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kiln-chest-sorter-english
+          path: english
+          if-no-files-found: error
+          retention-days: 90
 
   page:
     name: kilnwarden page

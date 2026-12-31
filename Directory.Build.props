@@ -1,0 +1,9 @@
+<Project>
+  <!-- EnglishOnly=true builds the edition for Nexus Mods: English texts only, and no download of item names. -->
+  <PropertyGroup Condition="'$(EnglishOnly)' == 'true'">
+    <DefineConstants>$(DefineConstants);ENGLISH_ONLY</DefineConstants>
+    <BaseOutputPath>bin/english/</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj/english/</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>
