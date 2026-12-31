@@ -25,6 +25,7 @@ SERVER = "kiln-enshrouded-test"  # the folder and the container; no other server
 REPO = "https://api.github.com/repos/lokidata/kiln-chest-sorter"
 NEWEST_KILN = "https://frostdev.io/kiln/updates/dev/latest.json"
 TRIES = 3
+STUCK = "The night check does not finish"
 
 ASK_PLAYERS = r"""
 import socket, sys
@@ -82,9 +83,7 @@ def public(text):
 def run(args, timeout, cwd=None):
     done = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, cwd=cwd, text=True, errors="replace")
     if done.returncode:
-        # The game's own output holds a password: it is never repeated.
-        said = "" if "logs" in args else ": " + done.stdout[-500:]
-        raise RuntimeError(f"{' '.join(args[:3])} ended with {done.returncode}{said}")
+        raise RuntimeError(f"{' '.join(args[:3])} ended with {done.returncode}: {done.stdout[-500:]}")
     return done.stdout
 
 
@@ -151,19 +150,24 @@ class Server:
     def kiln(self):
         return json.loads((self.mods / ".install.json").read_text())["runtime"]["version"].split("+")[0]
 
-    def _state(self): return self.run(["docker", "inspect", "-f", "{{.State.Running}} {{.State.StartedAt}}", SERVER], 30).split()
-
-    def is_running(self): return self._state()[0] == "true"
+    def is_running(self): return self.run(["docker", "inspect", "-f", "{{.State.Running}}", SERVER], 30).strip() == "true"
 
     def players(self):
         """How many play; None when that is not certain."""
         try:
-            log = self.run(["docker", "logs", "--since", self._state()[1], SERVER], 60)
-            if log.count("logged in with Permissions") != log.count("Remove Player '"): return None
             port = json.loads((self.game / "enshrouded_server.json").read_text())["queryPort"]
-            return players_in(bytes.fromhex(self.run(["docker", "exec", SERVER, "python3", "-c", ASK_PLAYERS, str(port)], 30).strip()))
+            count = players_in(bytes.fromhex(self.run(["docker", "exec", SERVER, "python3", "-c", ASK_PLAYERS, str(port)], 30).strip()))
+            return None if count == 0 and self._playing((self.mods / "logs/kiln.log").read_text(errors="replace")) else count
         except Exception:
             return None
+
+    @staticmethod
+    def _playing(log):
+        """The slots of the players that joined and did not leave, by Kiln's log, which begins again at each start."""
+        slots = set()
+        for what, slot in re.findall(r"(?m)^\[I [^\]]*\] \[service:[^\]]*\] players: (joined|left) slot (\d+) ", log):
+            (slots.add if what == "joined" else slots.discard)(slot)
+        return slots
 
     def _log(self):
         file = self.mods / "logs/kiln.log"
@@ -275,16 +279,29 @@ def night(server, web, store, log, rehearse=False):
         store.set("unsent", {**store.get("unsent", {}), title: "\n".join([*lines, "", "_Opened by the night check on the test server._"])})
         send()
 
+    def stuck(why):
+        """A night that could not finish, for a reason that is not the mod's."""
+        log(f"Not finished: {why}")
+        if rehearse: return False
+        store.set("nights", store.get("nights", 0) + 1)
+        if store.get("nights") >= TRIES:
+            tell(STUCK, [f"{TRIES} nights in a row, for a reason that is not the mod's. The log on the test server says more."])
+        return False
+
     send()
     if busy := store.get("busy"):
         tell(f"Kiln {busy}: the test server needs a look", ["The night check was cut short. It does nothing until somebody has looked at the test server."])
         return False
-    if not server.is_running(): return log("The test server is stopped.") or True
-    old, new = server.kiln(), web.newest_kiln()
-    if not is_newer(new, old): return log(f"No newer Kiln than {old}.") or True
-    if new in store.get("tried", []) and not rehearse: return log(f"Kiln {new} was already tried.") or True
-    if server.players() != 0: return log("Somebody plays, or may be playing.") or True
-    version, mod = web.released_mod(store.file.parent)
+    try:
+        if not server.is_running(): return log("The test server is stopped.") or True
+        old, new = server.kiln(), web.newest_kiln()
+        if not is_newer(new, old): return log(f"No newer Kiln than {old}.") or True
+        if new in store.get("tried", []) and not rehearse: return log(f"Kiln {new} was already tried.") or True
+        players = server.players()
+        if players is None: return stuck("it is not certain that nobody plays")
+        if players: return log("Somebody plays.") or True
+        version, mod = web.released_mod(store.file.parent)
+    except Exception as e: return stuck(f"{type(e).__name__}: {e}")
 
     log(f"Kiln {old} -> {new}, mod {version}")
     store.set("busy", new)
@@ -313,13 +330,12 @@ def night(server, web, store, log, rehearse=False):
     if problem:
         tell(f"Kiln {new}: the mod needs a look", [f"The mod {version} was tried in the game with Kiln {new}. Kiln {old} was fine.", "", public(problem),
                                                    *[f"- `{public(line)}`" for line in problem.lines]])
-    if trouble and not rehearse:
-        nights = {new: store.get("nights", {}).get(new, 0) + 1}
-        store.set("nights", nights)
-        if nights[new] < TRIES: return False
-        tell(f"Kiln {new}: the night check does not finish", [f"{TRIES} nights in a row, for a reason that is not the mod's. The log on the test server says more."])
-    if not rehearse: store.set("tried", store.get("tried", []) + [new])
-    return not trouble
+    if trouble: return stuck(trouble)
+    if not rehearse:
+        store.set("tried", store.get("tried", []) + [new])
+        store.set("nights", 0)
+        store.set("told", [title for title in store.get("told", []) if title != STUCK])
+    return True
 
 
 def check(report, version):

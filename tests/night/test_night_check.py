@@ -66,8 +66,8 @@ class NightTests(unittest.TestCase):
             self.assertEqual(server.did, [])
 
     def test_nothing_happens_when_somebody_may_play_or_the_server_is_stopped(self):
-        for server in (FakeServer(playing=1), FakeServer(playing=None), FakeServer(running=False)):
-            self.assertTrue(self.night(server))
+        for server, fine in ((FakeServer(playing=1), True), (FakeServer(playing=None), False), (FakeServer(running=False), True)):
+            self.assertEqual(self.night(server), fine)
             self.assertEqual(server.did, [])
 
     def test_a_failed_test_brings_the_server_back_and_opens_one_issue(self):
@@ -96,13 +96,31 @@ class NightTests(unittest.TestCase):
             self.night(server)
             self.assertEqual(server.did[-1], "restore_all")
 
-    def test_trouble_that_is_not_the_mods_is_told_on_the_third_night(self):
-        for night in (1, 2, 3):
+    STUCK = "The night check does not finish"
+
+    def test_trouble_that_is_not_the_mods_is_told_once_on_the_third_night(self):
+        for night in range(1, 6):
             server = FakeServer(fail={"install": OSError("download broke")})
-            self.assertFalse(self.night(server))
+            # Kiln has a new version nearly every day: the nights count, not the version.
+            self.assertFalse(self.night(server, FakeWeb(newest=f"0.2.0-dev.33.{50 + night}")))
             self.assertEqual(server.did[-1], "restore_all")
+            self.assertEqual([title for title, _ in self.web.issues], [self.STUCK] if night == 3 else [])
+
+    def test_a_check_that_never_starts_is_told_too(self):
+        broken = FakeWeb()
+        broken.released_mod = lambda folder: 1 / 0
+        for night, web in enumerate((None, broken, None), 1):
+            server = FakeServer(playing=0 if web else None)
+            self.assertFalse(self.night(server, web))
+            self.assertEqual(server.did, [])
+            self.assertEqual([title for title, _ in self.web.issues], [self.STUCK] if night == 3 else [])
+
+    def test_a_night_that_finishes_starts_the_count_again(self):
+        for _ in range(3): self.night(FakeServer(playing=None))
+        self.night(FakeServer())
+        for night in (1, 2, 3):
+            self.night(FakeServer(playing=None), FakeWeb(newest="0.2.0-dev.33.43"))
             self.assertEqual(len(self.web.issues), 1 if night == 3 else 0)
-        self.assertEqual(self.web.issues[0][0], f"Kiln {NEW}: the night check does not finish")
 
     def test_a_failed_copy_changes_nothing(self):
         server = FakeServer(fail={"save_all": OSError("disk full")})
@@ -202,6 +220,9 @@ class WebTests(unittest.TestCase):
 class ServerTests(unittest.TestCase):
     """The real steps on a folder, with docker replaced."""
 
+    JOIN = "[I 17:07:01.100] [service:kiln-players.dll] players: joined slot 0 entity 1 'x' (steam 1, admin 0, perms 0x0) [event 1]\n"
+    LEAVE = JOIN.replace("joined", "left")
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -217,7 +238,8 @@ class ServerTests(unittest.TestCase):
             file.write_text(text)
         self.mod = Path(folder.name) / "kiln-chest-sorter-0.9.0.kiln"
         self.mod.write_text("release")
-        self.calls, self.starts, self.logins = [], 0, (1, 1)
+        self.calls, self.starts, self.asked = [], 0, 0
+        (self.kiln / "logs/kiln.log").write_text(self.JOIN + self.LEAVE)
         self.updates_to, self.report, self.is_active = NEW, GOOD, True
         self.server = nc.Server(self.root, self.run_fake, lambda s: self.tick(), self.clock)
         self.time = 0
@@ -245,17 +267,22 @@ class ServerTests(unittest.TestCase):
         if "kiln-update" in text:
             (self.kiln / ".install.json").write_text(json.dumps({"runtime": {"version": self.updates_to + "+20261229.abc"}}))
             self.boot()
-        if "inspect" in text: return "true 2026-12-29T00:00:00Z"
-        if " logs " in text: return "logged in with Permissions\n" * self.logins[0] + "Remove Player 'x'\n" * self.logins[1]
-        if "python3" in text: return (b"\xff\xff\xff\xffI\x11N\0M\0F\0G\0\x00\x00\x00\x10").hex()
+        if "inspect" in text: return "true\n"
+        if "python3" in text: return (b"\xff\xff\xff\xffI\x11N\0M\0F\0G\0\x00\x00" + bytes([self.asked]) + b"\x10").hex()
         return ""
 
     def test_only_the_test_server(self):
         with self.assertRaises(ValueError): nc.Server(self.root.parent / "kiln-enshrouded", self.run_fake)
 
-    def test_players_need_both_proofs(self):
-        self.assertEqual(self.server.players(), 0)
-        self.logins = (2, 1)
+    def test_nobody_plays_when_the_server_and_its_log_say_so(self):
+        log = self.kiln / "logs/kiln.log"
+        for text, asked, players in (("", 0, 0), (self.JOIN + self.LEAVE, 0, 0), ((self.JOIN + self.LEAVE) * 3, 0, 0), (self.JOIN, 1, 1),
+                                     (self.JOIN + self.LEAVE, 1, 1), (self.JOIN, 0, None),
+                                     (self.JOIN + self.JOIN.replace("slot 0", "slot 1") + self.LEAVE, 0, None)):
+            log.write_text("start\n" + text)
+            self.asked = asked
+            self.assertEqual(self.server.players(), players)
+        log.unlink()
         self.assertIsNone(self.server.players())
 
     def test_a_kiln_that_works(self):
