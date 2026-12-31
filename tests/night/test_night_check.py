@@ -175,7 +175,7 @@ class WebTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.folder, self.sent = Path(folder.name), []
+        self.folder, self.sent, self.methods = Path(folder.name), [], []
         self.answers = {"latest.json": {"version": NEW}, "issues?": [], "issues": {}, "comments": {}, "releases/latest": {
             "tag_name": "v0.9.0", "assets": [{"name": "x.zip"}, {"name": "kiln-chest-sorter-0.9.0.kiln", "digest": "sha256:" + hashlib.sha256(b"mod").hexdigest(),
                                                 "browser_download_url": "https://github.com/file"}]}}
@@ -183,8 +183,9 @@ class WebTests(unittest.TestCase):
         self.key.write_text("secret\n")
         self.web = nc.Web(self.key, self.fetch)
 
-    def fetch(self, url, token=None, data=None):
+    def fetch(self, url, token=None, data=None, method=None):
         self.sent.append((url, token, data))
+        self.methods.append(method)
         if url.endswith("/file"): return b"mod"
         return json.dumps(next(v for k, v in self.answers.items() if k in url)).encode()
 
@@ -205,11 +206,18 @@ class WebTests(unittest.TestCase):
         self.assertEqual((token, data), ("secret", {"title": "title", "body": "body"}))
 
     def test_one_issue_for_a_kiln_also_when_the_daily_check_opened_it(self):
-        self.answers["issues?"] = [{"number": 7, "title": "title"}]
+        self.answers["issues?"] = [{"number": 7, "title": "title", "state": "open"}]
         self.web.report("title", "body")
         url, _, data = self.sent[-1]
         self.assertTrue(url.endswith("/issues/7/comments"))
         self.assertEqual(data, {"body": "body"})
+
+    def test_a_closed_issue_opens_again(self):
+        self.answers["issues?"] = [{"number": 7, "title": "title", "state": "closed"}]
+        self.answers["issues/7"] = {}
+        self.web.report("title", "body")
+        self.assertEqual([url.split("/issues")[1] for url, *_ in self.sent[1:]], ["/7/comments", "/7"])
+        self.assertEqual((self.methods[-1], self.sent[-1][1:]), ("PATCH", ("secret", {"state": "open"})))
 
     def test_no_key_no_issue(self):
         self.key.unlink()
