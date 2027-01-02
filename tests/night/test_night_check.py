@@ -23,6 +23,7 @@ class FakeServer:
     def kiln(self): return self.version
     def is_running(self): return self.running
     def players(self): return self.playing
+    def channel(self): return "beta"
 
     def __getattr__(self, name):
         def call(*args):
@@ -34,7 +35,7 @@ class FakeServer:
 
 class FakeWeb:
     def __init__(self, newest=NEW, broken=False): self.newest, self.broken, self.issues = newest, broken, []
-    def newest_kiln(self): return self.newest
+    def newest_kiln(self, channel): self.channel = channel; return self.newest
     def released_mod(self, folder): return "0.9.0", Path("mod.kiln")
 
     def report(self, title, body):
@@ -58,6 +59,7 @@ class NightTests(unittest.TestCase):
         self.assertTrue(self.night(server))
         self.assertEqual(server.did, ["stop", "save_all", "install", "test", "put_back"])
         self.assertEqual(self.web.issues, [])
+        self.assertEqual(self.web.channel, "beta")
 
     def test_nothing_happens_without_a_newer_kiln(self):
         for version in (NEW, "0.2.0-dev.33.100"):
@@ -161,6 +163,7 @@ class PartsTests(unittest.TestCase):
     def test_versions(self):
         self.assertTrue(nc.is_newer("0.2.0-dev.33.42", "0.2.0-dev.33.9"))
         self.assertTrue(nc.is_newer("0.2.0", "0.2.0-dev.99"))
+        self.assertTrue(nc.is_newer("1.0.6-beta.2", "0.2.0-dev.33.47"))
         self.assertFalse(nc.is_newer("0.2.0-dev.33.38", "0.2.0-dev.33.38"))
         for bad in ("latest", "1.0; rm -rf /", "", None):
             with self.assertRaises(ValueError): nc.parts(bad)
@@ -176,7 +179,7 @@ class WebTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder, self.sent, self.methods = Path(folder.name), [], []
-        self.answers = {"latest.json": {"version": NEW}, "issues?": [], "issues": {}, "comments": {}, "releases/latest": {
+        self.answers = {"updates/dev/latest.json": {"version": NEW}, "updates/beta/latest.json": {"version": "1.0.6-beta.2"}, "issues?": [], "issues": {}, "comments": {}, "releases/latest": {
             "tag_name": "v0.9.0", "assets": [{"name": "x.zip"}, {"name": "kiln-chest-sorter-0.9.0.kiln", "digest": "sha256:" + hashlib.sha256(b"mod").hexdigest(),
                                                 "browser_download_url": "https://github.com/file"}]}}
         self.key = self.folder / "key"
@@ -190,7 +193,8 @@ class WebTests(unittest.TestCase):
         return json.dumps(next(v for k, v in self.answers.items() if k in url)).encode()
 
     def test_the_newest_kiln_and_the_released_mod(self):
-        self.assertEqual(self.web.newest_kiln(), NEW)
+        self.assertEqual(self.web.newest_kiln("dev"), NEW)
+        self.assertEqual(self.web.newest_kiln("beta"), "1.0.6-beta.2")
         version, file = self.web.released_mod(self.folder)
         self.assertEqual((version, file.name, file.read_bytes()), ("0.9.0", "kiln-chest-sorter-0.9.0.kiln", b"mod"))
         self.assertTrue(all(token is None for _, token, _ in self.sent))
@@ -278,6 +282,14 @@ class ServerTests(unittest.TestCase):
         if "inspect" in text: return "true\n"
         if "python3" in text: return (b"\xff\xff\xff\xffI\x11N\0M\0F\0G\0\x00\x00" + bytes([self.asked]) + b"\x10").hex()
         return ""
+
+    def test_the_channel_is_the_one_of_the_server(self):
+        self.assertEqual(self.server.channel(), "dev")
+        for line, channel in {"KILN_CHANNEL=beta": "beta", "KILN_CHANNEL='beta'  # as in the launcher": "beta", "KILN_CHANNEL=": "dev"}.items():
+            (self.root / ".env").write_text(f"SECRET=1\n{line}\nKILN_VERSION=latest\n")
+            self.assertEqual(self.server.channel(), channel, line)
+        (self.root / ".env").write_text("KILN_CHANNEL=../x\n")
+        with self.assertRaises(RuntimeError): self.server.channel()
 
     def test_only_the_test_server(self):
         with self.assertRaises(ValueError): nc.Server(self.root.parent / "kiln-enshrouded", self.run_fake)

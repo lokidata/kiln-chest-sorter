@@ -23,7 +23,7 @@ from pathlib import Path
 MOD = "kiln-chest-sorter"
 SERVER = "kiln-enshrouded-test"  # the folder and the container; no other server is ever touched
 REPO = "https://api.github.com/repos/lokidata/kiln-chest-sorter"
-NEWEST_KILN = "https://frostdev.io/kiln/updates/dev/latest.json"
+NEWEST_KILN = "https://frostdev.io/kiln/updates/{}/latest.json"  # the channel: dev or beta
 TRIES = 3
 STUCK = "The night check does not finish"
 
@@ -114,7 +114,7 @@ class Web:
         body = json.dumps(data).encode() if data else None
         with urllib.request.urlopen(urllib.request.Request(url, body, headers, method=method), timeout=60) as answer: return answer.read()
 
-    def newest_kiln(self): return json.loads(self.fetch(NEWEST_KILN))["version"]
+    def newest_kiln(self, channel): return json.loads(self.fetch(NEWEST_KILN.format(channel)))["version"]
 
     def released_mod(self, folder):
         release = json.loads(self.fetch(f"{REPO}/releases/latest"))
@@ -152,6 +152,13 @@ class Server:
 
     def kiln(self):
         return json.loads((self.mods / ".install.json").read_text())["runtime"]["version"].split("+")[0]
+
+    def channel(self):
+        """Kiln's channel in the server's own settings, as its container reads them."""
+        found = re.search(r"(?m)^KILN_CHANNEL=(.*)$", (self.root / ".env").read_text())
+        channel = found[1].split("#")[0].strip().strip("'\"") if found else ""
+        if not re.fullmatch("[a-z]*", channel): raise RuntimeError("no channel of Kiln in .env")
+        return channel or "dev"
 
     def is_running(self): return self.run(["docker", "inspect", "-f", "{{.State.Running}}", SERVER], 30).strip() == "true"
 
@@ -297,7 +304,7 @@ def night(server, web, store, log, rehearse=False):
         return False
     try:
         if not server.is_running(): return log("The test server is stopped.") or True
-        old, new = server.kiln(), web.newest_kiln()
+        old, new = server.kiln(), web.newest_kiln(server.channel())
         if not is_newer(new, old): return log(f"No newer Kiln than {old}.") or True
         if new in store.get("tried", []) and not rehearse: return log(f"Kiln {new} was already tried.") or True
         players = server.players()
