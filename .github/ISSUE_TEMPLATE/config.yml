@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/lokidata/kiln-chest-sorter/security/advisories/new
+    about: Please report it here, in private, not in an issue.
+  - name: Problem with Kiln itself
+    url: https://github.com/Kiln-Team/kiln/issues
+    about: The launcher, a server that does not start, or a problem that stays without this mod.
