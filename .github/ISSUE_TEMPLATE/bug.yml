@@ -1,0 +1,73 @@
+name: Bug
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public: no passwords, server addresses or Steam IDs, please. A security problem goes [here](https://github.com/lokidata/kiln-chest-sorter/security/advisories/new), in private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: If a chest is part of it, give its exact name. Screenshots are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be seen again?
+      placeholder: |
+        1. Name a chest "Ores, Wood"
+        2. Open it and press R
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you play?
+      options:
+        - On a dedicated server
+        - Alone, or hosting for others
+        - In a game someone else hosts
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the mod
+      description: On a server, the one installed there, and yours if you have it too.
+      placeholder: 0.9.2
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where is the mod from?
+      options:
+        - GitHub
+        - kiln.nexus
+        - Nexus Mods (English edition)
+        - I do not know
+    validations:
+      required: true
+  - type: input
+    id: kiln
+    attributes:
+      label: Version of Kiln
+      placeholder: 0.2.0-dev.33.46
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        The lines of `kiln/logs/kiln.log` with `kiln-chest-sorter`, or any error around the time it happened. On a server, take them from the server's file. Read them before you post: they can hold names of players.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Other mods, your `categories.json`, since when it happens...
