@@ -2,6 +2,7 @@
 
 Bugs, ideas and questions are welcome as [issues](https://github.com/lokidata/kiln-chest-sorter/issues/new/choose), in English or French. Report a
 security problem in private, see [SECURITY.md](SECURITY.md).
+Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 For a pull request:
 
