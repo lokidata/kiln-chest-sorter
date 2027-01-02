@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.3 (2027-01-02)
+
+- Fixed: while the game asks whether to dismantle an item, the frames of locked slots were over the window, and the lock key
+  (L) locked the slot behind it.
+
 ## 0.9.2 (2026-12-31)
 
 - Fixed: with the game in another language than the computer, the title of the find window (F10) and the names of the mod's keys
