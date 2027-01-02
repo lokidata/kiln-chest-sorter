@@ -50,6 +50,13 @@ class Problem(Exception):
         self.lines = list(lines)
 
 
+def plain(version):
+    """A version of Kiln as its downloads are named. A beta is published as 1.0.6+beta.2 and installed as 1.0.6+<build>.beta.2: both are 1.0.6-beta.2."""
+    core, _, build = version.partition("+")
+    beta = re.search(r"(?:^|\.)beta\.(\d+)$", build)
+    return f"{core}-beta.{beta[1]}" if beta else core
+
+
 def parts(version):
     if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+(-[a-z]+(\.\d+)*)?", version):
         raise ValueError("not a Kiln version")
@@ -114,7 +121,7 @@ class Web:
         body = json.dumps(data).encode() if data else None
         with urllib.request.urlopen(urllib.request.Request(url, body, headers, method=method), timeout=60) as answer: return answer.read()
 
-    def newest_kiln(self, channel): return json.loads(self.fetch(NEWEST_KILN.format(channel)))["version"]
+    def newest_kiln(self, channel): return plain(json.loads(self.fetch(NEWEST_KILN.format(channel)))["version"])
 
     def released_mod(self, folder):
         release = json.loads(self.fetch(f"{REPO}/releases/latest"))
@@ -151,7 +158,7 @@ class Server:
     def compose(self, *args): return self.run(["docker", "compose", *args], 300, self.root)
 
     def kiln(self):
-        return json.loads((self.mods / ".install.json").read_text())["runtime"]["version"].split("+")[0]
+        return plain(json.loads((self.mods / ".install.json").read_text())["runtime"]["version"])
 
     def channel(self):
         """Kiln's channel in the server's own settings, as its container reads them."""

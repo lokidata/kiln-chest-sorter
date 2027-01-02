@@ -168,6 +168,11 @@ class PartsTests(unittest.TestCase):
         for bad in ("latest", "1.0; rm -rf /", "", None):
             with self.assertRaises(ValueError): nc.parts(bad)
 
+    def test_the_ways_kiln_writes_a_version(self):
+        for written, plain in {"1.0.6+beta.2": "1.0.6-beta.2", "1.0.6+20270102.f8fe39b.beta.2": "1.0.6-beta.2", "1.0.6-beta.2": "1.0.6-beta.2",
+                               "0.2.0-dev.33.47+20261231.9f6fa2b": "0.2.0-dev.33.47", "1.0.6+20270102.f8fe39b": "1.0.6", "1.0.6": "1.0.6"}.items():
+            self.assertEqual(nc.plain(written), plain, written)
+
     def test_players_in_the_answer_of_a_server(self):
         reply = b"\xff\xff\xff\xffI\x11Name\0Map\0Folder\0Game\0\x00\x00\x02\x10\x00dl"
         self.assertEqual(nc.players_in(reply), 2)
@@ -179,7 +184,7 @@ class WebTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder, self.sent, self.methods = Path(folder.name), [], []
-        self.answers = {"updates/dev/latest.json": {"version": NEW}, "updates/beta/latest.json": {"version": "1.0.6-beta.2"}, "issues?": [], "issues": {}, "comments": {}, "releases/latest": {
+        self.answers = {"updates/dev/latest.json": {"version": NEW}, "updates/beta/latest.json": {"version": "1.0.6+beta.2"}, "issues?": [], "issues": {}, "comments": {}, "releases/latest": {
             "tag_name": "v0.9.0", "assets": [{"name": "x.zip"}, {"name": "kiln-chest-sorter-0.9.0.kiln", "digest": "sha256:" + hashlib.sha256(b"mod").hexdigest(),
                                                 "browser_download_url": "https://github.com/file"}]}}
         self.key = self.folder / "key"
@@ -290,6 +295,10 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(self.server.channel(), channel, line)
         (self.root / ".env").write_text("KILN_CHANNEL=../x\n")
         with self.assertRaises(RuntimeError): self.server.channel()
+
+    def test_the_installed_beta(self):
+        (self.kiln / ".install.json").write_text(json.dumps({"runtime": {"version": "1.0.6+20270102.f8fe39b.beta.2"}}))
+        self.assertEqual(self.server.kiln(), "1.0.6-beta.2")
 
     def test_only_the_test_server(self):
         with self.assertRaises(ValueError): nc.Server(self.root.parent / "kiln-enshrouded", self.run_fake)
